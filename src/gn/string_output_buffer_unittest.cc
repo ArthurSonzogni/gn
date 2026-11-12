@@ -44,6 +44,10 @@ TEST(StringOutputBuffer, Append) {
 
   EXPECT_EQ(data.size(), buffer.size());
   ASSERT_STREQ(data.c_str(), buffer.str().c_str());
+
+  buffer.Clear();
+  EXPECT_EQ(0u, buffer.size());
+  EXPECT_EQ("", buffer.str());
 }
 
 TEST(StringOutputBuffer, AppendWithPageSizeMultiples) {
@@ -65,6 +69,7 @@ TEST(StringOutputBuffer, AppendWithPageSizeMultiples) {
 
 TEST(StringOutputBuffer, Clear) {
   StringOutputBuffer buffer;
+  EXPECT_EQ(0u, buffer.size());
   buffer << "first string";
   EXPECT_EQ("first string", buffer.str());
   EXPECT_EQ(12u, buffer.size());
