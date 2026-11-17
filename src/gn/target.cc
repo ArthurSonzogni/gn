@@ -12,6 +12,7 @@
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "gn/c_tool.h"
+#include "gn/compatibility_level.h"
 #include "gn/config_values_extractors.h"
 #include "gn/deps_iterator.h"
 #include "gn/filesystem_utils.h"
@@ -1280,22 +1281,31 @@ void Target::CheckSourcesGenerated() const {
   //
   // See Scheduler::AddUnknownGeneratedInput's declaration for more.
   CheckSourceGeneratedCursor cursor;
-  bool check_private_deps = !check_includes_strict_;
+  bool check_generated_public_headers =
+      settings()->build_settings()->SupportsCompatibilityLevel(
+          CompatibilityLevel::kCheckGeneratedPublicHeaders);
+  bool check_private_deps =
+      !check_generated_public_headers || !check_includes_strict_;
   // Cursor could be pointing to a private dep, in which case if you attempt to
   // call it with check_private_deps=false, it would still try to take the
   // shortcut and check the private dep.
   // So we have a separate cursor we use when check_private_deps=false.
   CheckSourceGeneratedCursor public_cursor;
-  CheckSourceGeneratedCursor* header_cursor =
-      check_private_deps ? &cursor : &public_cursor;
-  for (const SourceFile& file : public_headers_) {
-    CheckSourceGenerated(this, file, check_private_deps, header_cursor);
+  if (check_generated_public_headers) {
+    CheckSourceGeneratedCursor* header_cursor =
+        check_private_deps ? &cursor : &public_cursor;
+    for (const SourceFile& file : public_headers_) {
+      CheckSourceGenerated(this, file, check_private_deps, header_cursor);
+    }
   }
 
+  bool check_source_headers_public_only =
+      !check_private_deps && IsBinary() && all_headers_public_;
   for (const SourceFile& file : sources_) {
-    if (IsBinary() && all_headers_public_ &&
+    if (check_source_headers_public_only &&
         file.GetType() == SourceFile::SOURCE_H) {
-      CheckSourceGenerated(this, file, check_private_deps, header_cursor);
+      CheckSourceGenerated(this, file, /*check_private_deps=*/false,
+                           &public_cursor);
     } else {
       CheckSourceGenerated(this, file, /*check_private_deps=*/true, &cursor);
     }

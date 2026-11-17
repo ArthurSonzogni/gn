@@ -4,6 +4,7 @@
 
 #include "gn/resolved_target_data.h"
 
+#include "gn/compatibility_level.h"
 #include "gn/config_values_extractors.h"
 
 void ResolvedTargetData::ComputeLibInfo(TargetInfo* info) const {
@@ -88,12 +89,19 @@ bool ResolvedTargetData::OnlyForwardsPublicHardDeps(const Target* target) {
   // headers from its private deps, so its private hard deps must still be
   // forwarded to dependents. (Exemptions where `target` is only the `included`
   // target do not allow `target`'s public headers to include private deps.)
-  return !target->hard_dep() && ((target->check_includes_strict() &&
-                                  !target->settings()
-                                       ->build_settings()
-                                       ->check_includes_strict_exceptions()
-                                       .HasExceptionFrom(target->label())) ||
-                                 target->source_types_used().RustSourceUsed());
+  // Similarly, at compatibility levels prior to kCheckGeneratedPublicHeaders,
+  // generated public headers might be produced by private deps, so private hard
+  // deps must still be forwarded.
+  if (target->hard_dep())
+    return false;
+  if (target->source_types_used().RustSourceUsed())
+    return true;
+  const BuildSettings* build_settings = target->settings()->build_settings();
+  return target->check_includes_strict() &&
+         build_settings->SupportsCompatibilityLevel(
+             CompatibilityLevel::kCheckGeneratedPublicHeaders) &&
+         !build_settings->check_includes_strict_exceptions().HasExceptionFrom(
+             target->label());
 }
 
 // Keep in sync with NinjaTargetWriter::WriteHardDepsStampOrPhony().

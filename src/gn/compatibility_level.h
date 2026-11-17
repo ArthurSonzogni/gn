@@ -38,10 +38,13 @@ class Value;
 //   `true` and simplify code paths.
 class CompatibilityLevel {
  public:
+  // See kLevelDescriptions in compatibility_level.cc for a description of each
+  // level.
   static constexpr int64_t kInitial = 0;
+  static constexpr int64_t kCheckGeneratedPublicHeaders = 1;
 
   static constexpr int64_t kMin = kInitial;
-  static constexpr int64_t kCurrent = kInitial;
+  static constexpr int64_t kCurrent = kCheckGeneratedPublicHeaders;
 
   constexpr CompatibilityLevel() = default;
   constexpr CompatibilityLevel(int64_t level) : level_(level) {}

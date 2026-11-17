@@ -22,6 +22,10 @@ constexpr auto kLevelDescriptions = []() consteval {
   // compile-time check below.
   std::array<std::string_view, CompatibilityLevel::kCurrent + 1> levels;
   levels[CompatibilityLevel::kInitial] = "Initial";
+  levels[CompatibilityLevel::kCheckGeneratedPublicHeaders] =
+      "Generated public headers must be produced by dependencies (and by "
+      "public_deps when check_includes_strict is enabled). "
+      "See https://gn.g-issues.chromium.org/issues/556959580";
 
   for (const auto& level : levels) {
     if (level.empty()) {

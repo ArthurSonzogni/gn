@@ -8021,7 +8021,7 @@
       updated.
 
       If not explicitly set, GN implements the features of the latest
-      compatibility level (currently 0; minimum supported is 0).
+      compatibility level (currently 1; minimum supported is 0).
 
       To keep GN code simple, older compatibility levels are retired after
       some time, usually after one month of their deprecation being announced
