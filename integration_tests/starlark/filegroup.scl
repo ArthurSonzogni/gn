@@ -5,13 +5,15 @@
 FilegroupInfo = provider(fields = ["files", "manifest"])
 
 def _filegroup_impl(ctx):
-  files = depset(ctx.files.srcs)
-  manifest = ctx.actions.declare_file(ctx.label.name + ".manifest")
-  ctx.actions.write(
-    manifest,
-    "manifest for " + str(ctx.label) + "\n" +
-    "\n".join(sorted([f.path for f in ctx.files.srcs]))
-  )
+  files = depset(transitive = [src[DefaultInfo].files for src in ctx.attr.srcs])
+  manifest = None
+  if ctx.attr.generate_manifest:
+    manifest = ctx.actions.declare_file(ctx.label.name + ".manifest")
+    ctx.actions.write(
+      manifest,
+      "manifest for " + str(ctx.label) + "\n" +
+      "\n".join(sorted([f.path for f in ctx.files.srcs]))
+    )
   return [
     DefaultInfo(files = files),
     FilegroupInfo(files = files, manifest = manifest),
@@ -21,6 +23,7 @@ filegroup = rule(
     implementation = _filegroup_impl,
     attrs = {
         "srcs": attr.label_list(allow_files = True),
+        "generate_manifest": attr.bool(default = False),
     }
 )
 

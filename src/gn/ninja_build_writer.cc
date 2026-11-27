@@ -237,6 +237,7 @@ bool NinjaBuildWriter::Run(Err* err) {
   WriteNinjaRules();
   WriteAllPools();
   build_settings_->starlark_session().write_all_rules(out_);
+  WriteBuiltinPhonies();
   return WriteSubninjas(err) && WritePhonyAndAllRules(err);
 }
 
@@ -434,6 +435,19 @@ void NinjaBuildWriter::WriteAllPools() {
     out_ << "pool " << name << '\n'
          << "  depth = " << pool->depth() << '\n'
          << '\n';
+  }
+}
+
+void NinjaBuildWriter::WriteBuiltinPhonies() {
+  const size_t initial_size = out_.size();
+  // Note: all_targets_ is sorted, so this is deterministic.
+  for (const Target* target : all_targets_) {
+    if (target->rust_target().is_builtin()) {
+      target->rust_target().write_phonies(out_);
+    }
+  }
+  if (out_.size() != initial_size) {
+    out_ << '\n';
   }
 }
 

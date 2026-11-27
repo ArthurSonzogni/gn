@@ -19,29 +19,41 @@ rule action_TOOL
   restat = 1
   description = TOOL $out
 
+build phony/$:another_multi_output_copy_0: phony gen/another/second.txt gen/another/third.txt
+build phony/$:multi_output_copy_0: phony gen/first.txt gen/second.txt
+
 subninja toolchain.ninja
 
 build actions: phony obj/actions/actions.c
+build another_multi_output_copy: phony phony/another_multi_output_copy
 build custom_shared: phony ./libcustom_shared.so
 build dependencies: phony phony/$:dependencies_0
 build filegroup: phony ../first.txt
 build filegroups: phony phony/$:filegroups_0
+build multi_output_copy: phony phony/multi_output_copy
+build multi_output_group: phony phony/$:multi_output_group_0
 build multiple: phony phony/$:multiple_0
 build non_starlark: phony ./libnon_starlark.so
 build $:actions: phony obj/actions/actions.c
+build $:another_multi_output_copy: phony phony/another_multi_output_copy
 build $:custom_shared: phony ./libcustom_shared.so
 build $:dependencies: phony phony/$:dependencies_0
 build $:filegroup: phony ../first.txt
 build $:filegroups: phony phony/$:filegroups_0
+build $:multi_output_copy: phony phony/multi_output_copy
+build $:multi_output_group: phony phony/$:multi_output_group_0
 build $:multiple: phony phony/$:multiple_0
 build $:non_starlark: phony ./libnon_starlark.so
 
 build all: phony $
     obj/actions/actions.c $
+    phony/another_multi_output_copy $
     ./libcustom_shared.so $
     phony/$:dependencies_0 $
     ../first.txt $
     phony/$:filegroups_0 $
+    phony/multi_output_copy $
+    phony/$:multi_output_group_0 $
     phony/$:multiple_0 $
     ./libnon_starlark.so
 

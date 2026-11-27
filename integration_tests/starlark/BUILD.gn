@@ -9,6 +9,7 @@ load(":inputs.scl", "custom_shared_library")
 
 filegroup("filegroup") {
   srcs = [ "first.txt" ]
+  generate_manifest = true
 }
 
 filegroup("multiple") {
@@ -16,6 +17,7 @@ filegroup("multiple") {
     "second.txt",
     "third.txt",
   ]
+  generate_manifest = true
 }
 
 filegroups("filegroups") {
@@ -55,4 +57,28 @@ config("config") {
 
 pool("pool") {
   depth = 1
+}
+
+copy("multi_output_copy") {
+  sources = [
+    "first.txt",
+    "second.txt",
+  ]
+  outputs = [ "$target_gen_dir/{{source_file_part}}" ]
+}
+
+# Defined after multi_output_copy to verify label-sorted phony emission.
+copy("another_multi_output_copy") {
+  sources = [
+    "second.txt",
+    "third.txt",
+  ]
+  outputs = [ "$target_gen_dir/another/{{source_file_part}}" ]
+}
+
+filegroup("multi_output_group") {
+  srcs = [
+    ":another_multi_output_copy",
+    ":multi_output_copy",
+  ]
 }
