@@ -1,0 +1,29 @@
+# This tests preserving blank lines after commented import groups.
+
+import("stuff.gni")
+
+# Single commented import at top level before a statement.
+import("more_stuff.gni")
+
+a = 1
+
+# Commented import group where the first import stays first after sorting.
+import("a.gni")
+import("m.gni")
+import("z.gni")
+
+b = 1
+
+if (condition) {
+  # Commented import group inside a block where the first import stays first.
+  import("a.gni")
+  import("m.gni")
+  import("z.gni")
+
+  c = 1
+
+  # Single commented import before a statement.
+  import("more_stuff.gni")
+
+  x = 1
+}
