@@ -200,14 +200,30 @@ rule(
 
         a.fail(
             r#"
-load("//builtins:rules.scl", "copy")
+load("//builtins:rules.scl", "rust_library")
 rule(
     implementation = lambda ctx: [],
-    parent = copy,
+    parent = rust_library,
     attrs = {"outputs": attr.string_list()},
 )
 "#,
             "Attribute 'outputs' is reserved",
+        );
+    }
+
+    #[test]
+    fn test_invalid_parent_rule() {
+        let mut a = new_assert();
+
+        a.fail(
+            r#"
+load("//builtins:rules.scl", "action")
+rule(
+    implementation = lambda ctx: [],
+    parent = action,
+)
+"#,
+            "Rule 'action' cannot be used as a parent rule",
         );
     }
 }

@@ -201,6 +201,21 @@ impl OutputType {
         }
     }
 
+    /// Returns `true` if rules of this output type can be inherited
+    /// via `rule(parent = ...)`.
+    pub const fn can_be_parent(self) -> bool {
+        matches!(
+            self,
+            Self::Executable
+                | Self::SharedLibrary
+                | Self::LoadableModule
+                | Self::StaticLibrary
+                | Self::SourceSet
+                | Self::RustLibrary
+                | Self::RustProcMacro
+        )
+    }
+
     pub const fn has_sources(self) -> bool {
         contains(self.attrs().file_and_attr, "sources")
     }
