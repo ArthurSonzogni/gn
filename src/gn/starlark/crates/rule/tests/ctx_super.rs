@@ -4,7 +4,7 @@
 
 use rule::run;
 use testutils::Assert;
-use types::{Label, PackageRef, Session as _};
+use types::{Label, PackageRef};
 
 #[test]
 fn test_ctx_super() {

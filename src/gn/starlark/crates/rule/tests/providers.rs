@@ -4,7 +4,7 @@
 
 use rule::run;
 use testutils::{Assert, FakeEvalContext};
-use types::{LabelRef, PackageRef, Session as _};
+use types::{LabelRef, PackageRef};
 
 #[test]
 fn test_provides() {

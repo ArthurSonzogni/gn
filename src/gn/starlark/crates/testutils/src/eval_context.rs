@@ -4,7 +4,7 @@
 use std::{
     cell::{RefCell, UnsafeCell},
     collections::HashMap,
-    rc::Rc,
+    sync::Arc,
 };
 
 use attr::{Attr, EvalContext as AttrEvalContext, EvalContextAttrExt};
@@ -62,7 +62,7 @@ pub struct FakeEvalContext {
     pub current_toolchain: Label,
     /// The fake starlark session.
     #[allocative(skip)]
-    pub session: Rc<FakeSession>,
+    pub session: Arc<FakeSession>,
     /// The fake path resolver.
     #[allocative(skip)]
     pub path_resolver: PathResolver,
@@ -81,18 +81,19 @@ unsafe impl<'v> ProvidesStaticType<'v> for FakeEvalContext {
 
 impl FakeEvalContext {
     /// Creates a new eval context for a given session.
-    pub fn default_rule_impl(session: Rc<FakeSession>) -> Self {
-        Self::rule_impl(session.clone(), session.default_target())
+    pub fn default_rule_impl(session: Arc<FakeSession>) -> Self {
+        let target = FakeTargetRef::new(FakeTarget::empty(&session, PackageRef::root(), "default"));
+        Self::rule_impl(session, target)
     }
 
     /// Creates a new `FakeEvalContext` for a given package name.
     pub fn new(package: &PackageRef, name: &str) -> Self {
-        let session = Rc::new(FakeSession::default());
+        let session = FakeSession::new();
         let dummy_target = session.insert_empty_target(package, name);
         Self::rule_impl(session, dummy_target)
     }
 
-    pub fn rule_impl(session: Rc<FakeSession>, target: FakeTargetRef) -> Self {
+    pub fn rule_impl(session: Arc<FakeSession>, target: FakeTargetRef) -> Self {
         Self {
             package: target.label().package().to_owned(),
             current_toolchain: target.toolchain().to_owned(),
@@ -147,47 +148,26 @@ impl EvalContextAttrExt for FakeEvalContext {
         target_type: Option<OutputType>,
         target_name: &str,
         scope: std::pin::Pin<&mut FakeScope>,
-    ) -> Result<std::pin::Pin<&'static mut FakeTarget>> {
-        let label = Label::new(self.package.clone(), target_name.to_owned());
-        let toolchain = self.current_toolchain().to_owned();
-        let target = FakeTarget {
-            label,
-            dependencies: Default::default(),
-            toolchain,
-            output_type: target_type,
-            rule: self.session.default_rule(),
-            cxx_attrs: scope.0.clone(),
-            outputs: vec![],
-            attrs: vec![],
-            evaluated: Default::default(),
-        };
-        let mut targets = self.session.targets_under_construction.borrow_mut();
-        targets.push(Box::new(target));
-        // Safety: The Box inside the RefCell's vector is stable in memory and lasts as
-        // long as the FakeSession in tests.
-        let target_ref =
-            unsafe { std::ptr::NonNull::from(targets.last_mut().unwrap().as_mut()).as_mut() };
-        // Safety: target_ref is pinned by the enclosing Box and never moved.
-        Ok(unsafe { std::pin::Pin::new_unchecked(target_ref) })
-    }
-
-    fn register_target(
-        &self,
-        cxx_target: &'static FakeTarget,
         rule: Value<'static>,
         attrs: Vec<Attr>,
-    ) -> Result<FakeTargetRef> {
-        let target_ptr = std::ptr::from_ref::<FakeTarget>(cxx_target);
-        let mut targets = self.session.targets_under_construction.borrow_mut();
-        let idx = targets
-            .iter()
-            .position(|t| std::ptr::eq(&raw const **t, target_ptr))
-            .expect("Registering target that was not created in this context");
-        let mut target = targets.remove(idx);
+    ) -> Result<()> {
         let typed = FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(rule)?;
-        target.rule = typed.as_ref();
-        target.attrs = attrs;
-        Ok(self.session.insert_target(*target))
+        let toolchain = self.current_toolchain().to_owned();
+        let dependencies = attrs
+            .iter()
+            .flat_map(|attr| attr.dependencies(toolchain.as_ref()))
+            .map(|(dep_label, dep_toolchain)| (dep_label.to_owned(), dep_toolchain.to_owned()))
+            .collect();
+        self.session.insert_target(FakeTarget {
+            dependencies,
+            toolchain,
+            output_type: target_type,
+            rule: typed.as_ref(),
+            cxx_attrs: scope.0.clone(),
+            attrs,
+            ..FakeTarget::empty(&self.session, &self.package, target_name)
+        });
+        Ok(())
     }
 }
 

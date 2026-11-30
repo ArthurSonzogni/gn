@@ -287,7 +287,7 @@ mod tests {
         let target_empty = session.insert_empty_target(PackageRef::new("//foo").unwrap(), "empty");
         let target_outputs = session.insert_target(FakeTarget {
             outputs: vec![file1],
-            ..session.empty_target(PackageRef::new("//foo").unwrap(), "outputs")
+            ..FakeTarget::empty(&session, PackageRef::new("//foo").unwrap(), "outputs")
         });
 
         let schema = AttrSchema {
@@ -311,7 +311,7 @@ mod tests {
 
             // The resolved value should be the Target object
             let resolved_target = attr.downcast_ref::<FakeTargetRef>().unwrap();
-            assert!(resolved_target.registered_deps().is_empty());
+            assert!(resolved_target.dependencies.is_empty());
             assert!(resolved_target.outputs().is_empty());
             assert!(file.is_none());
 
@@ -352,7 +352,7 @@ mod tests {
         // Target outputs out.cc and overlap.h
         let dep = session.insert_target(FakeTarget {
             outputs: vec![label_only_file, overlap],
-            ..session.empty_target(PackageRef::new("//foo").unwrap(), "dep")
+            ..FakeTarget::empty(&session, PackageRef::new("//foo").unwrap(), "dep")
         });
 
         let schema = AttrSchema {
@@ -409,11 +409,11 @@ mod tests {
 
         let target_single = session.insert_target(FakeTarget {
             outputs: vec![file1],
-            ..session.empty_target(PackageRef::new("//foo").unwrap(), "single")
+            ..FakeTarget::empty(&session, PackageRef::new("//foo").unwrap(), "single")
         });
         let target_two = session.insert_target(FakeTarget {
             outputs: vec![file1, File::new("out.h")],
-            ..session.empty_target(PackageRef::new("//foo").unwrap(), "two")
+            ..FakeTarget::empty(&session, PackageRef::new("//foo").unwrap(), "two")
         });
         let target_empty = session.insert_empty_target(PackageRef::new("//foo").unwrap(), "empty");
 
@@ -562,11 +562,11 @@ mod tests {
 
         let target_matching = session.insert_target(FakeTarget {
             outputs: vec![file1, file2],
-            ..session.empty_target(PackageRef::new("//foo").unwrap(), "matching")
+            ..FakeTarget::empty(&session, PackageRef::new("//foo").unwrap(), "matching")
         });
         let target_no_matching = session.insert_target(FakeTarget {
             outputs: vec![file2],
-            ..session.empty_target(PackageRef::new("//foo").unwrap(), "no_matching")
+            ..FakeTarget::empty(&session, PackageRef::new("//foo").unwrap(), "no_matching")
         });
 
         let schema = AttrSchema {

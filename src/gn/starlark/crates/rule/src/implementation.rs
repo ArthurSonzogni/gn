@@ -48,8 +48,7 @@ pub fn run<C: EvalContextAttrExt + crate::CtxMethods>(
     create_context: impl FnOnce(&<C::Session as Session>::TargetRef) -> C,
 ) -> starlark::Result<OwnedFrozen<ValueTyped<'static, EvaluatedTarget<'static>>>>
 where
-    <C::Session as Session>::TargetRef:
-        TargetAttrExt<Rule = Rule<'static, C>, Session = C::Session>,
+    <C::Session as Session>::TargetRef: TargetAttrExt<Rule = Rule<'static, C>>,
 {
     let rule = target.rule();
     let rule_context = create_context(target);
@@ -79,9 +78,9 @@ where
                 .alloc_typed(crate::actions::Actions::<C>::default());
             let ctx_fields = rule.schema.create_ctx_fields(
                 target.attrs(),
-                target.deps(rule_context.session()),
+                target.deps(),
                 rule.output_type,
-                target.builtin_attrs(rule_context.session(), &eval.heap()),
+                target.builtin_attrs(&eval.heap()),
                 &eval.heap(),
             )?;
             let ctx = eval.heap().alloc(Ctx::<C>::new(

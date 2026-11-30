@@ -268,14 +268,12 @@ impl StarlarkFileLoader for PreloadedLoader<'_> {
 
 #[cfg(test)]
 mod tests {
-    use std::rc::Rc;
-
     use testutils::{FakeEvalContext, FakeSession};
 
     use super::*;
 
     fn make_eval_context(_pkg: &PackageRef) -> FakeEvalContext {
-        FakeEvalContext::default_rule_impl(Rc::new(FakeSession::default()))
+        FakeEvalContext::default_rule_impl(FakeSession::new())
     }
 
     fn load(loader: &FileLoader, label_str: &str) -> starlark::Result<FrozenModule> {

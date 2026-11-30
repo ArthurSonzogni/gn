@@ -9,6 +9,7 @@ use types::{LabelRef, TargetRef as _};
 
 use crate::target::Target;
 
+/// A reference to a GN target exposed to Starlark.
 #[derive(Clone, Copy, Allocative, ProvidesStaticType, NoSerialize)]
 pub struct TargetRef(pub(crate) &'static Target);
 
@@ -103,9 +104,7 @@ impl<'v> AllocValue<'v> for TargetRef {
 }
 
 impl types::TargetRef for TargetRef {
-    type Cxx = crate::bridge::CxxTarget;
     type Rule = rule::Rule<'static, crate::eval_context::EvalContext>;
-    type Session = crate::Session;
 
     fn label(&self) -> LabelRef<'_> {
         self.0.label().as_ref()
@@ -136,12 +135,13 @@ impl types::TargetRef for TargetRef {
         self.0.settings().is_default()
     }
 
-    fn builtin_attrs<'v>(&self, session: &Self::Session, heap: &Heap<'v>) -> Vec<Value<'v>> {
+    fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>> {
         let Some(output_type) = self.output_type() else {
             return vec![];
         };
         let mut attrs = vec![];
         let settings = self.0.settings();
+        let session = self.0.session();
         // The order here needs to match the order in OutputType::attrs
         if output_type.has_sources() {
             attrs.push(heap.alloc(if self.0.all_headers_public() {
@@ -213,28 +213,13 @@ impl attr::TargetAttrExt for TargetRef {
         self.0.attrs.as_slice()
     }
 
-    fn deps<'a>(&'a self, session: &'a Self::Session) -> impl Iterator<Item = Self> + 'a {
+    fn deps(&self) -> impl Iterator<Item = Self> + '_ {
+        let session = self.0.session();
         self.0
             .cxx
             .starlark_deps()
             .iter()
-            .map(|pair| pair.to_rust(session))
-    }
-}
-
-impl types::TargetMut for crate::bridge::CxxTarget {
-    fn register_dependency(
-        self: std::pin::Pin<&mut Self>,
-        label: LabelRef<'_>,
-        toolchain: LabelRef<'_>,
-    ) {
-        crate::bridge::register_dependency(
-            self,
-            label.package().as_str(),
-            label.name(),
-            toolchain.package().as_str(),
-            toolchain.name(),
-        );
+            .map(move |pair| pair.to_rust(session))
     }
 }
 

@@ -5,7 +5,7 @@
 use std::{
     collections::{HashMap, HashSet},
     ops::Deref,
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, Weak},
 };
 
 use allocative::Allocative;
@@ -16,8 +16,7 @@ use starlark::{
 };
 use starlark_derive::{NoSerialize, starlark_value};
 use types::{
-    File, IPromiseToImplementStarlarkEqAndHash, Label, LabelRef, OutputType, Session as _,
-    TargetRef,
+    File, IPromiseToImplementStarlarkEqAndHash, Label, LabelRef, OutputType, PackageRef, TargetRef,
 };
 
 use crate::FakeEvalContext;
@@ -38,9 +37,30 @@ pub struct FakeTarget {
     /// Registered target dependencies.
     #[allocative(skip)]
     pub dependencies: HashSet<(Label, Label)>,
+    /// Weak reference back to the owning session for lazy dependency resolution.
+    #[allocative(skip)]
+    pub session: Weak<crate::FakeSession>,
     /// Cached rule evaluation result containing returned providers.
     #[allocative(skip)]
     pub evaluated: OnceLock<OwnedFrozen<ValueTyped<'static, rule::EvaluatedTarget<'static>>>>,
+}
+
+impl FakeTarget {
+    /// Creates an empty `FakeTarget` with the session's default toolchain and rule.
+    pub fn empty(session: &Arc<crate::FakeSession>, package: &PackageRef, name: &str) -> Self {
+        Self {
+            label: LabelRef::new(package, name).to_owned(),
+            toolchain: session.default_toolchain.clone(),
+            outputs: Default::default(),
+            attrs: Default::default(),
+            output_type: Default::default(),
+            rule: session.default_rule(),
+            cxx_attrs: Default::default(),
+            dependencies: Default::default(),
+            session: Arc::downgrade(session),
+            evaluated: Default::default(),
+        }
+    }
 }
 
 impl PartialEq for FakeTarget {
@@ -77,11 +97,6 @@ impl FakeTargetRef {
     /// Returns a shared reference to the underlying target.
     pub fn get(&self) -> &FakeTarget {
         &self.0
-    }
-
-    /// Returns the registered dependencies of this target.
-    pub fn registered_deps(&self) -> HashSet<(Label, Label)> {
-        self.dependencies.clone()
     }
 }
 
@@ -138,9 +153,7 @@ impl Deref for FakeTargetRef {
 }
 
 impl TargetRef for FakeTargetRef {
-    type Cxx = FakeTarget;
     type Rule = rule::Rule<'static, FakeEvalContext>;
-    type Session = crate::FakeSession;
 
     fn label(&self) -> LabelRef<'_> {
         self.get().label.as_ref()
@@ -166,7 +179,7 @@ impl TargetRef for FakeTargetRef {
         true
     }
 
-    fn builtin_attrs<'v>(&self, _session: &Self::Session, _heap: &Heap<'v>) -> Vec<Value<'v>> {
+    fn builtin_attrs<'v>(&self, _heap: &Heap<'v>) -> Vec<Value<'v>> {
         self.get()
             .output_type
             .map(|ot| {
@@ -184,27 +197,21 @@ impl TargetRef for FakeTargetRef {
     }
 }
 
-impl types::TargetMut for FakeTarget {
-    fn register_dependency(
-        mut self: std::pin::Pin<&mut Self>,
-        label: LabelRef<'_>,
-        toolchain: LabelRef<'_>,
-    ) {
-        self.dependencies
-            .insert((label.to_owned(), toolchain.to_owned()));
-    }
-}
-
 impl attr::TargetAttrExt for FakeTargetRef {
     fn attrs(&self) -> &[Attr] {
         &self.get().attrs
     }
 
-    fn deps<'a>(&'a self, session: &'a Self::Session) -> impl Iterator<Item = Self> + 'a {
+    fn deps(&self) -> impl Iterator<Item = Self> + '_ {
+        let session = self
+            .get()
+            .session
+            .upgrade()
+            .expect("FakeSession dropped before FakeTargetRef::deps");
         self.get()
             .attrs
             .iter()
             .flat_map(|attr| attr.dependencies(self.toolchain()))
-            .map(|(label, toolchain)| session.get_target(label, toolchain))
+            .map(move |(label, toolchain)| session.get_target(label, toolchain))
     }
 }

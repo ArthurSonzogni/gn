@@ -219,16 +219,6 @@ impl Session {
 impl TypesSession for Session {
     type TargetRef = crate::TargetRef;
 
-    fn get_target(&self, label: LabelRef<'_>, toolchain: LabelRef<'_>) -> Self::TargetRef {
-        let targets = self.targets.read().unwrap();
-        let target_pin = targets
-            .get(&(label.to_owned(), toolchain.to_owned()))
-            .expect("Requested target was not registered in the session");
-        // Safety: A target object can never be deleted.
-        let static_ref: &'static Target = unsafe { extend_lifetime(&**target_pin) };
-        crate::TargetRef(static_ref)
-    }
-
     fn run_builtin_rule<'v>(
         &self,
         heap: &starlark::values::Heap<'v>,

@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use std::rc::Rc;
+use std::sync::Arc;
 
 use starlark::{
     environment::{FrozenModule, GlobalsBuilder},
@@ -24,9 +24,7 @@ pub struct Assert {
 
 impl Default for Assert {
     fn default() -> Self {
-        Self::new(FakeEvalContext::default_rule_impl(Rc::new(
-            FakeSession::default(),
-        )))
+        Self::new(FakeEvalContext::default_rule_impl(FakeSession::new()))
     }
 }
 
@@ -131,7 +129,7 @@ impl Assert {
     }
 
     /// Returns the current session.
-    pub fn session(&self) -> Rc<FakeSession> {
+    pub fn session(&self) -> Arc<FakeSession> {
         self.context.session.clone()
     }
 

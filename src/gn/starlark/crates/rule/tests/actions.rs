@@ -9,7 +9,7 @@ use either::Either;
 use rule::run;
 use tempfile::tempdir;
 use testutils::Assert;
-use types::{File, Label, PackageRef, Session as _};
+use types::{File, Label, PackageRef};
 
 #[test]
 fn test_actions_suite() {

@@ -15,6 +15,7 @@ use crate::{
     eval_context::EvalContext,
 };
 
+/// A Rust-side Starlark target paired with its C++ `Target`.
 pub struct Target {
     // We maintain a 0-1 relationship between starlark Targets and rust targets.
     // starlark targets store a reference to C++ targets, and C++ targets store an optional
@@ -177,6 +178,11 @@ impl crate::bridge::CxxTarget {
     /// Returns the toolchain label for the target.
     pub fn toolchain(&self) -> types::LabelRef<'_> {
         self.settings().toolchain_label().as_ref()
+    }
+
+    /// Returns the Starlark session associated with this target.
+    pub fn session(&self) -> &crate::Session {
+        crate::bridge::target_session(self)
     }
 
     /// Returns a reference to the associated Rust Target, registering it with

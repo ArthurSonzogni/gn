@@ -8,7 +8,7 @@ use attr::{Attr, LabelOrFile};
 use rule::Rule;
 use starlark::environment::FrozenModule;
 use testutils::{Assert, FakeEvalContext, FakeTarget};
-use types::{Label, OutputType, PackageRef, Session as _};
+use types::{Label, OutputType, PackageRef};
 
 fn new_assert() -> Assert {
     Assert::new_rule_assert()
@@ -88,9 +88,6 @@ child_rule(
     assert_eq!(
         *load("shared_library"),
         FakeTarget {
-            label: Label::new(PackageRef::root().to_owned(), "shared_library".to_owned()),
-            toolchain: context.session.default_toolchain.clone(),
-            outputs: vec![],
             attrs: vec![
                 Attr::String("optional_val".to_owned()),
                 Attr::String("mandatory_val".to_owned()),
@@ -98,37 +95,24 @@ child_rule(
             output_type: Some(OutputType::SharedLibrary),
             rule: rule(&native, "custom_shared_library"),
             cxx_attrs: unknown_attrs.clone(),
-            dependencies: HashSet::new(),
-            evaluated: Default::default(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "shared_library")
         }
     );
 
     assert_eq!(
         *load("static_library"),
         FakeTarget {
-            label: Label::new(PackageRef::root().to_owned(), "static_library".to_owned()),
-            toolchain: context.session.default_toolchain.clone(),
-            outputs: vec![],
             attrs: vec![Attr::String("optional_val".to_owned())],
             output_type: Some(OutputType::StaticLibrary),
             rule: rule(&native, "static_library"),
             cxx_attrs: unknown_attrs.clone(),
-            dependencies: HashSet::new(),
-            evaluated: Default::default(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "static_library")
         }
-    );
-
-    let toolchain = Label::new(
-        PackageRef::root().to_owned(),
-        "default_toolchain".to_owned(),
     );
 
     assert_eq!(
         *load("parent_defaulted"),
         FakeTarget {
-            label: Label::new(PackageRef::root().to_owned(), "parent_defaulted".to_owned()),
-            toolchain: toolchain.clone(),
-            outputs: vec![],
             attrs: vec![
                 Attr::String("p".to_owned()),
                 Attr::Label(Some(LabelOrFile::Label(Label::new(
@@ -136,23 +120,18 @@ child_rule(
                     "parent".to_owned()
                 )))),
             ],
-            output_type: None,
             rule: rule(&pure, "parent_rule"),
-            cxx_attrs: HashMap::new(),
             dependencies: HashSet::from([(
                 Label::new(PackageRef::root().to_owned(), "parent".to_owned()),
-                toolchain.clone(),
+                context.session.default_toolchain.clone(),
             )]),
-            evaluated: Default::default(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "parent_defaulted")
         }
     );
 
     assert_eq!(
         *load("child_defaulted"),
         FakeTarget {
-            label: Label::new(PackageRef::root().to_owned(), "child_defaulted".to_owned()),
-            toolchain: toolchain.clone(),
-            outputs: vec![],
             attrs: vec![
                 Attr::String("p".to_owned()),
                 Attr::Label(Some(LabelOrFile::Label(Label::new(
@@ -161,23 +140,18 @@ child_rule(
                 )))),
                 Attr::String("c".to_owned()),
             ],
-            output_type: None,
             rule: rule(&pure, "child_rule"),
-            cxx_attrs: HashMap::new(),
             dependencies: HashSet::from([(
                 Label::new(PackageRef::root().to_owned(), "child".to_owned()),
-                toolchain.clone(),
+                context.session.default_toolchain.clone(),
             )]),
-            evaluated: Default::default(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "child_defaulted")
         }
     );
 
     assert_eq!(
         *load("child_override"),
         FakeTarget {
-            label: Label::new(PackageRef::root().to_owned(), "child_override".to_owned()),
-            toolchain: toolchain.clone(),
-            outputs: vec![],
             attrs: vec![
                 Attr::String("parent_val".to_owned()),
                 Attr::Label(Some(LabelOrFile::Label(Label::new(
@@ -186,14 +160,12 @@ child_rule(
                 )))),
                 Attr::String("child_val".to_owned()),
             ],
-            output_type: None,
             rule: rule(&pure, "child_rule"),
-            cxx_attrs: HashMap::new(),
             dependencies: HashSet::from([(
                 Label::new(PackageRef::root().to_owned(), "custom_val".to_owned()),
-                toolchain.clone(),
+                context.session.default_toolchain.clone(),
             )]),
-            evaluated: Default::default(),
+            ..FakeTarget::empty(&context.session, PackageRef::root(), "child_override")
         }
     );
 }
