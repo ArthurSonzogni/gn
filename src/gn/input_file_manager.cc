@@ -7,7 +7,6 @@
 #include <memory>
 #include <utility>
 
-#include "base/stl_util.h"
 #include "gn/filesystem_utils.h"
 #include "gn/parser.h"
 #include "gn/scheduler.h"

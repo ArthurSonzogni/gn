@@ -12,7 +12,6 @@
 #include <tuple>
 
 #include "base/json/string_escape.h"
-#include "base/stl_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "gn/functions.h"
