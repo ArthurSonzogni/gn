@@ -5,8 +5,21 @@
 #include "gn/pool.h"
 
 #include <sstream>
+#include <utility>
 
 #include "base/logging.h"
+#include "gn/build_settings.h"
+#include "gn/ffi/bridge.h"
+#include "gn/settings.h"
+
+Pool::Pool(const Settings* settings,
+           const Label& label,
+           SourceFileSet build_dependency_files)
+    : Item(settings, label, std::move(build_dependency_files)) {
+  FfiTarget::new_builtin(settings->build_settings()->starlark_session(),
+                         claim_rust_target_storage(),
+                         static_cast<uint8_t>(NonTargetOutputType::Pool));
+}
 
 Pool::~Pool() = default;
 

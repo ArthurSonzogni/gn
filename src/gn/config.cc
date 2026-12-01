@@ -4,14 +4,23 @@
 
 #include "gn/config.h"
 
+#include <utility>
+
+#include "gn/build_settings.h"
 #include "gn/err.h"
+#include "gn/ffi/bridge.h"
 #include "gn/input_file_manager.h"
 #include "gn/scheduler.h"
+#include "gn/settings.h"
 
 Config::Config(const Settings* settings,
                const Label& label,
-               const SourceFileSet& build_dependency_files)
-    : Item(settings, label, build_dependency_files) {}
+               SourceFileSet build_dependency_files)
+    : Item(settings, label, std::move(build_dependency_files)) {
+  FfiTarget::new_builtin(settings->build_settings()->starlark_session(),
+                         claim_rust_target_storage(),
+                         static_cast<uint8_t>(NonTargetOutputType::Config));
+}
 
 Config::~Config() = default;
 

@@ -5,7 +5,7 @@
 #ifndef TOOLS_GN_FFI_TARGET_H_
 #define TOOLS_GN_FFI_TARGET_H_
 
-#include <stdint.h>
+#include <stddef.h>
 
 #include "cxx.h"
 #include "gn/label_ptr.h"
@@ -14,9 +14,6 @@ class Err;
 class Scope;
 class Target;
 struct Session;
-
-// Returns the output type of the target as a uint8_t discriminant.
-uint8_t output_type_u8(const Target& target);
 
 // Returns the Starlark session associated with `target`.
 const Session& target_session(const Target& target);
@@ -41,5 +38,8 @@ void register_dependency(Target& target,
 // Returns the resolved target from a LabelTargetPair.
 // Must only be called if the target is already resolved.
 const Target& label_target_pair_target(const LabelTargetPair& pair);
+
+// Returns the byte capacity of `Item::rust_target_storage_`.
+size_t rust_target_storage_size();
 
 #endif  // TOOLS_GN_FFI_TARGET_H_

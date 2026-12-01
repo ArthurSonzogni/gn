@@ -5,9 +5,11 @@
 #ifndef TOOLS_GN_ITEM_H_
 #define TOOLS_GN_ITEM_H_
 
+#include <cstddef>
 #include <set>
 #include <string>
 
+#include "base/logging.h"
 #include "gn/label.h"
 #include "gn/source_file.h"
 #include "gn/visibility.h"
@@ -19,14 +21,12 @@ class Settings;
 class SourceFile;
 class Target;
 class Toolchain;
+struct FfiTarget;
 
 // A named item (target, config, etc.) that participates in the dependency
 // graph.
 class Item {
  public:
-  Item(const Settings* settings,
-       const Label& label,
-       const SourceFileSet& build_dependency_files = {});
   virtual ~Item();
 
   Item(const Item&) = delete;
@@ -71,11 +71,24 @@ class Item {
 
   SourceFileSet& build_dependency_files() { return build_dependency_files_; }
 
+  static constexpr size_t kRustTargetSize = 56;
+
+  const FfiTarget& rust_target() const;
+  // Claims the uninitialized `rust_target_storage_` for one-time in-place
+  // construction by the caller. Must be called at most once, and the caller
+  // must immediately initialize the returned storage before `~Item()` runs.
+  FfiTarget* claim_rust_target_storage();
+
   // Called when this item is resolved, meaning it and all of its dependents
   // have no unresolved deps. Returns true on success. Sets the error and
   // returns false on failure.
   // Can be called from any thread, so must not mutate dependencies.
   virtual bool OnResolved(Err* err);
+
+ protected:
+  Item(const Settings* settings,
+       const Label& label,
+       SourceFileSet build_dependency_files = {});
 
  private:
   const Settings* settings_;
@@ -85,6 +98,16 @@ class Item {
 
   bool testonly_ = false;
   Visibility visibility_;
+
+  // Stored on `Item` rather than `Target` because in starlark, a config /
+  // toolchain is just a target with some custom providers that returns an empty
+  // DefaultInfo. Use c-style array instead of std::array so it doesn't
+  // zero-init. Pointer alignment should be sufficient. We validate that the
+  // size and alignment is sufficient in rust.
+  alignas(alignof(void*)) std::byte rust_target_storage_[kRustTargetSize];
+#if DCHECK_IS_ON()
+  bool rust_target_initialized_ = false;
+#endif
 };
 
 #endif  // TOOLS_GN_ITEM_H_

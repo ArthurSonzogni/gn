@@ -4,18 +4,26 @@
 
 #include "gn/item.h"
 
+#include <utility>
+
 #include "base/logging.h"
+#include "gn/ffi/bridge.h"
 #include "gn/settings.h"
 
 Item::Item(const Settings* settings,
            const Label& label,
-           const SourceFileSet& build_dependency_files)
+           SourceFileSet build_dependency_files)
     : settings_(settings),
       label_(label),
-      build_dependency_files_(build_dependency_files),
+      build_dependency_files_(std::move(build_dependency_files)),
       defined_from_(nullptr) {}
 
-Item::~Item() = default;
+Item::~Item() {
+#if DCHECK_IS_ON()
+  DCHECK(rust_target_initialized_);
+#endif
+  drop_ffi_target(reinterpret_cast<FfiTarget*>(rust_target_storage_));
+}
 
 Config* Item::AsConfig() {
   return nullptr;
@@ -57,4 +65,22 @@ std::string Item::GetItemTypeName() const {
 
 bool Item::OnResolved(Err* err) {
   return true;
+}
+
+const FfiTarget& Item::rust_target() const {
+#if DCHECK_IS_ON()
+  DCHECK(rust_target_initialized_);
+#endif
+  // TODO(crbug.com/528225104): FfiTarget currently assumes it's pointing at a
+  // Target object.
+  CHECK(AsTarget());
+  return *reinterpret_cast<const FfiTarget*>(rust_target_storage_);
+}
+
+FfiTarget* Item::claim_rust_target_storage() {
+#if DCHECK_IS_ON()
+  DCHECK(!rust_target_initialized_);
+  rust_target_initialized_ = true;
+#endif
+  return reinterpret_cast<FfiTarget*>(rust_target_storage_);
 }
