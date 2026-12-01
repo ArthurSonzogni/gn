@@ -62,6 +62,10 @@ class Target : public Item {
     GENERATED_FILE,
     RUST_LIBRARY,
     RUST_PROC_MACRO,
+    // If new types are added, make sure to also update output_type.rs
+    // But also reconsider whether to add more output types in the first place -
+    // starlark's provider & rules based approach mostly make output types
+    // redundant.
   };
 
   enum DepsIterationType {

@@ -6,7 +6,7 @@ use std::{cell::RefCell, ptr::NonNull};
 
 use allocative::Allocative;
 use starlark::values::ProvidesStaticType;
-use types::{CtxState, LabelRef, PackageRef, PathResolver};
+use types::{CtxState, LabelRef, OutputType, PackageRef, PathResolver};
 
 use crate::{Scope, TargetRef, errors::Error, target::Target};
 
@@ -142,7 +142,7 @@ impl types::EvalContext for EvalContext {
 impl attr::traits::EvalContextAttrExt for EvalContext {
     fn create_target(
         &self,
-        target_type: Option<types::OutputType>,
+        target_type: Option<OutputType>,
         target_name: &str,
         scope: std::pin::Pin<&mut Scope>,
         rule: starlark::values::Value<'static>,
@@ -152,7 +152,63 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
             starlark::values::FrozenValueTyped::<'static, rule::Rule<'static, Self>>::new_err(
                 rule,
             )?;
-        let output_type = target_type.map_or("noop", |t| t.into());
+        let disallow = |t, reason| Err(Error::RuleCannotBeCalled(t, reason).into());
+        let output_type = match target_type {
+            None => "noop",
+            // We technically *can* call many more rules from starlark.
+            // But whether it's a good idea is another question, and adding to an
+            // allowlist is much easier than removing what was previously allowed.
+            Some(
+                t @ (OutputType::Group
+                | OutputType::Executable
+                | OutputType::SharedLibrary
+                | OutputType::StaticLibrary
+                | OutputType::SourceSet
+                | OutputType::RustLibrary
+                | OutputType::RustProcMacro),
+            ) => t.into(),
+            Some(t @ OutputType::Copy) => {
+                return disallow(
+                    t,
+                    "Use a custom starlark rule, but also consider whether you really need this. Providers mostly make this redundant",
+                );
+            },
+            Some(t @ OutputType::Action) => {
+                return disallow(t, "Use a custom starlark rule with ctx.actions.run instead");
+            },
+            Some(t @ OutputType::ActionForeach) => {
+                return disallow(
+                    t,
+                    "Use a custom starlark rule calling ctx.actions.run per input instead",
+                );
+            },
+            Some(t @ OutputType::GeneratedFile) => {
+                return disallow(
+                    t,
+                    "Prefer creating a custom starlark rule that calls ctx.actions.write",
+                );
+            },
+            Some(t @ (OutputType::CreateBundle | OutputType::BundleData)) => {
+                return disallow(
+                    t,
+                    "Bundles are redundant in starlark. Use providers instead",
+                );
+            },
+            Some(t @ OutputType::Config) => {
+                // We will likely support this in the future. But this will require a different FFI
+                // function, since GenerateTarget does not work on configs.
+                return disallow(
+                    t,
+                    "Configs are not yet supported to be called from starlark",
+                );
+            },
+            Some(other) => {
+                return disallow(
+                    other,
+                    "Unclear what the use case is for calling this from starlark; if you want it, file a bug and describe your use case",
+                );
+            },
+        };
         let (mut err_ptr, origin) = match &self.kind {
             EvalContextKind::Macro { err, origin, .. } => (*err, *origin),
             _ => return Err(Error::RequiresMacro.into()),

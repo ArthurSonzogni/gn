@@ -8,7 +8,11 @@ use strum::{Display, EnumIter, IntoStaticStr};
 #[repr(u8)]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EnumIter, Display, IntoStaticStr, Allocative)]
 #[strum(serialize_all = "snake_case")]
-/// Copied from target.h's OutputType enum.
+/// Built-in GN rule / item output type.
+///
+/// Target variants match `Target::OutputType` in `target.h`;
+/// `Config`, `Pool`, and `Toolchain` are Starlark-side extensions for
+/// non-target `Item`s.
 pub enum OutputType {
     // NOOP = 0
     Group = 1,
@@ -25,6 +29,11 @@ pub enum OutputType {
     GeneratedFile,
     RustLibrary,
     RustProcMacro,
+
+    // Non-target GN `Item` types (not in `Target::OutputType`).
+    Config,
+    Pool,
+    Toolchain,
 }
 
 /// Compile-time string equality test
@@ -164,7 +173,7 @@ const RESERVED_FIELDS: &[&str] = &[
 ];
 
 impl OutputType {
-    const MAX: u8 = Self::RustProcMacro as u8;
+    const MAX: u8 = Self::Toolchain as u8;
 
     /// Converts a u8 discriminant from GN C++ Target::OutputType to
     /// `Option<OutputType>`.
@@ -208,7 +217,6 @@ impl OutputType {
             self,
             Self::Executable
                 | Self::SharedLibrary
-                | Self::LoadableModule
                 | Self::StaticLibrary
                 | Self::SourceSet
                 | Self::RustLibrary

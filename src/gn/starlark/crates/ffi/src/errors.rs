@@ -2,13 +2,15 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use types::Label;
+use types::{Label, OutputType};
 
 use crate::TargetRef;
 
 /// Errors returned by the FFI layer.
 #[derive(thiserror::Error, Debug)]
 pub(crate) enum Error {
+    #[error("Rule '{0}' cannot be called from Starlark: {1}")]
+    RuleCannotBeCalled(OutputType, &'static str),
     #[error("Key '{0}' not found in module '{1}'")]
     KeyNotFound(String, Label),
     #[error("Passing a custom starlark type to builtin GN target types is not supported: {0}")]
