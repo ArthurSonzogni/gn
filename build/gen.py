@@ -893,7 +893,6 @@ def WriteGNNinja(path, platform, host, options, args_list):
               'src/util/atomic_write.cc',
               'src/util/exe_path.cc',
               'src/util/msg_loop.cc',
-              'src/util/semaphore.cc',
               'src/util/sys_info.cc',
               'src/util/ticks.cc',
               'src/util/worker_pool.cc',
