@@ -12,6 +12,7 @@
 #include "gn/label.h"
 
 class Config;
+class Item;
 class ParseNode;
 class Target;
 
@@ -44,9 +45,11 @@ struct LabelPtrPair {
 };
 
 using LabelConfigPair = LabelPtrPair<Config>;
+using LabelItemPair = LabelPtrPair<Item>;
 using LabelTargetPair = LabelPtrPair<Target>;
 
 using LabelConfigVector = std::vector<LabelConfigPair>;
+using LabelItemVector = std::vector<LabelItemPair>;
 using LabelTargetVector = std::vector<LabelTargetPair>;
 
 // Default comparison operators -----------------------------------------------

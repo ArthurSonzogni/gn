@@ -11,6 +11,7 @@
 #include "gn/ffi/target.h"
 #include "gn/ffi/test_with_scope.h"
 #include "gn/ffi/value.h"
+#include "gn/item.h"
 #include "gn/label.h"
 #include "gn/label_ptr.h"
 #include "gn/output_file.h"
@@ -1011,7 +1012,9 @@ using OutputFile = ::OutputFile;
 using SourceDir = ::SourceDir;
 using Label = ::Label;
 using SourceFile = ::SourceFile;
+using LabelItemPair = ::LabelItemPair;
 using LabelTargetPair = ::LabelTargetPair;
+using Item = ::Item;
 using Target = ::Target;
 using Settings = ::Settings;
 using StringOutputBuffer = ::StringOutputBuffer;
@@ -1148,7 +1151,7 @@ private:
 
 void drop_ffi_target(::FfiTarget *ptr) noexcept;
 
-::rust::Str execute_rule_impl(::Target const &target, ::Session const &session, ::Err &err) noexcept;
+::rust::Str execute_rule_impl(::Item const &item, ::Session const &session, ::Err &err) noexcept;
 
 #ifdef __clang__
 #pragma clang diagnostic pop

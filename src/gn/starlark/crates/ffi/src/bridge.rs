@@ -168,6 +168,7 @@ mod dummy {
         include!("gn/ffi/target.h");
         include!("gn/ffi/test_with_scope.h");
         include!("gn/ffi/value.h");
+        include!("gn/item.h");
         include!("gn/label.h");
         include!("gn/label_ptr.h");
         include!("gn/output_file.h");
@@ -231,29 +232,41 @@ mod dummy {
         fn is_header(self: &SourceFile) -> bool;
         fn source_file_to_output_path<'a>(settings: &'a Settings, file: &'a SourceFile) -> &'a str;
 
+        type LabelItemPair;
+        /// # Safety
+        /// `pair.ptr` must be non-null (the dependency must already be resolved).
+        unsafe fn label_item_pair_item(pair: &LabelItemPair) -> &'static CxxItem;
+
         type LabelTargetPair;
-        fn label_target_pair_target(pair: &LabelTargetPair) -> &'static CxxTarget;
+        /// # Safety
+        /// `pair.ptr` must be non-null (the dependency must already be resolved).
+        unsafe fn label_target_pair_item(pair: &LabelTargetPair) -> &'static CxxItem;
+
+        #[rust_name = "CxxItem"]
+        type Item;
+        fn label(self: &CxxItem) -> &Label;
+        fn item_session(item: &CxxItem) -> &Session;
+        #[rust_name = "as_target_cxx"]
+        fn AsTarget(self: &CxxItem) -> *const CxxTarget;
+        fn rust_target(self: &CxxItem) -> &'static Target;
+        #[rust_name = "settings_cxx"]
+        fn settings(self: &CxxItem) -> *const Settings;
 
         #[rust_name = "CxxTarget"]
         type Target;
-        fn label(self: &CxxTarget) -> &Label;
-        fn target_session(target: &CxxTarget) -> &Session;
         fn private_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
         fn public_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
-        fn starlark_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
+        fn starlark_deps(self: &CxxTarget) -> &CxxVector<LabelItemPair>;
         fn all_headers_public(self: &CxxTarget) -> bool;
         fn sources(self: &CxxTarget) -> &CxxVector<SourceFile>;
         fn public_headers(self: &CxxTarget) -> &CxxVector<SourceFile>;
         fn computed_outputs(self: &CxxTarget) -> &CxxVector<OutputFile>;
-        fn rust_target(self: &CxxTarget) -> &'static Target;
         // Safety comment is dropped in cxx macro expansion.
         #[allow(clippy::missing_safety_doc)]
         /// Safety: must be called at most once per item, and the caller must
         /// immediately initialize the returned storage before `~Item()` runs.
         unsafe fn claim_rust_target_storage(self: Pin<&mut CxxTarget>) -> *mut Target;
         fn rust_target_storage_size() -> usize;
-        #[rust_name = "settings_cxx"]
-        fn settings(self: &CxxTarget) -> *const Settings;
         fn create_target(
             scope: Pin<&mut Scope>,
             origin: ParseNodePtr,
@@ -368,7 +381,7 @@ mod dummy {
         unsafe fn new_builtin(session: &Session, storage: *mut Target, output_type: u8);
         unsafe fn drop_ffi_target(ptr: *mut Target);
         fn execute_rule_impl(
-            target: &'static CxxTarget,
+            item: &'static CxxItem,
             session: &'static Session,
             err: Pin<&mut Err>,
         ) -> &'static str;

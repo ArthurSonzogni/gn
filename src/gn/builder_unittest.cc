@@ -9,6 +9,8 @@
 
 #include "gn/config.h"
 #include "gn/loader.h"
+#include "gn/parse_tree.h"
+#include "gn/pool.h"
 #include "gn/target.h"
 #include "gn/test_with_scheduler.h"
 #include "gn/test_with_scope.h"
@@ -806,6 +808,123 @@ TEST_F(BuilderTest, RecursiveShouldGenerateWithValidations) {
   EXPECT_EQ(written[1], b_record);
   EXPECT_EQ(written[2], a_record);
   EXPECT_EQ(written[3], c_record);
+}
+
+TEST_F(BuilderTest, StarlarkDepsForwardReferences) {
+  DefineToolchain();
+  SourceDir toolchain_dir = settings_.toolchain_label().dir();
+  std::string toolchain_name = settings_.toolchain_label().name();
+
+  Label a_label(SourceDir("//a/"), "a", toolchain_dir, toolchain_name);
+  Label dep_target_label(SourceDir("//t/"), "t", toolchain_dir, toolchain_name);
+  Label cfg_label(SourceDir("//c/"), "c", toolchain_dir, toolchain_name);
+  Label subcfg_label(SourceDir("//sub/"), "sub", toolchain_dir, toolchain_name);
+  Label pool_label(SourceDir("//p/"), "p", toolchain_dir, toolchain_name);
+
+  // Target A forward-references a Target, a Config (with a subconfig), and a
+  // Pool.
+  auto a = std::make_unique<Target>(&settings_, a_label, Target::ACTION);
+  Target* a_ptr = a.get();
+  a_ptr->starlark_deps().push_back(LabelItemPair(dep_target_label));
+  a_ptr->starlark_deps().push_back(LabelItemPair(cfg_label));
+  a_ptr->starlark_deps().push_back(LabelItemPair(pool_label));
+  builder_.ItemDefined(std::move(a));
+
+  BuilderRecord* a_record = builder_.GetRecord(a_label);
+  BuilderRecord* dep_target_record = builder_.GetRecord(dep_target_label);
+  BuilderRecord* cfg_record = builder_.GetRecord(cfg_label);
+  BuilderRecord* pool_record = builder_.GetRecord(pool_label);
+  ASSERT_TRUE(a_record);
+  ASSERT_TRUE(dep_target_record);
+  ASSERT_TRUE(cfg_record);
+  ASSERT_TRUE(pool_record);
+
+  EXPECT_FALSE(a_record->is_resolved());
+  EXPECT_EQ(BuilderRecord::ITEM_UNKNOWN, dep_target_record->type());
+  EXPECT_EQ(BuilderRecord::ITEM_UNKNOWN, cfg_record->type());
+  EXPECT_EQ(BuilderRecord::ITEM_UNKNOWN, pool_record->type());
+
+  // Define config -> subconfig, plus the target and pool.
+  auto cfg = std::make_unique<Config>(&settings_, cfg_label);
+  Config* cfg_ptr = cfg.get();
+  cfg_ptr->configs().push_back(LabelConfigPair(subcfg_label));
+  builder_.ItemDefined(std::move(cfg));
+  EXPECT_EQ(BuilderRecord::ITEM_CONFIG, cfg_record->type());
+  EXPECT_FALSE(cfg_record->is_resolved());
+
+  auto subcfg = std::make_unique<Config>(&settings_, subcfg_label);
+  Config* subcfg_ptr = subcfg.get();
+  builder_.ItemDefined(std::move(subcfg));
+
+  auto dep_target =
+      std::make_unique<Target>(&settings_, dep_target_label, Target::ACTION);
+  Target* dep_target_ptr = dep_target.get();
+  dep_target_ptr->visibility().SetPublic();
+  builder_.ItemDefined(std::move(dep_target));
+
+  auto pool = std::make_unique<Pool>(&settings_, pool_label);
+  Pool* pool_ptr = pool.get();
+  builder_.ItemDefined(std::move(pool));
+
+  scheduler().Run();
+
+  EXPECT_EQ(BuilderRecord::ITEM_TARGET, dep_target_record->type());
+  EXPECT_EQ(BuilderRecord::ITEM_POOL, pool_record->type());
+  EXPECT_TRUE(cfg_record->is_resolved());
+  EXPECT_TRUE(a_record->is_resolved());
+  ASSERT_EQ(3u, a_ptr->starlark_deps().size());
+  EXPECT_EQ(dep_target_ptr, a_ptr->starlark_deps()[0].ptr);
+  EXPECT_EQ(cfg_ptr, a_ptr->starlark_deps()[1].ptr);
+  EXPECT_EQ(pool_ptr, a_ptr->starlark_deps()[2].ptr);
+  ASSERT_EQ(1u, cfg_ptr->configs().size());
+  EXPECT_EQ(subcfg_ptr, cfg_ptr->configs()[0].ptr);
+}
+
+TEST_F(BuilderTest, StarlarkDepsTypeMismatchAttribution) {
+  DefineToolchain();
+  scheduler().SuppressOutputForTesting(true);
+  SourceDir toolchain_dir = settings_.toolchain_label().dir();
+  std::string toolchain_name = settings_.toolchain_label().name();
+
+  Label a_label(SourceDir("//a/"), "a", toolchain_dir, toolchain_name);
+  Label cfg_label(SourceDir("//cfg/"), "cfg", toolchain_dir, toolchain_name);
+  Label b_label(SourceDir("//b/"), "b", toolchain_dir, toolchain_name);
+
+  LiteralNode starlark_origin;
+  LiteralNode config_origin;
+  LiteralNode target_origin;
+
+  // Starlark target A forward-references cfg via starlark_deps (ITEM_UNKNOWN).
+  auto a = std::make_unique<Target>(&settings_, a_label, Target::ACTION);
+  LabelItemPair dep(cfg_label);
+  dep.origin = &starlark_origin;
+  a->starlark_deps().push_back(dep);
+  builder_.ItemDefined(std::move(a));
+
+  BuilderRecord* cfg_record = builder_.GetRecord(cfg_label);
+  ASSERT_TRUE(cfg_record);
+  EXPECT_EQ(BuilderRecord::ITEM_UNKNOWN, cfg_record->type());
+  EXPECT_EQ(&starlark_origin, cfg_record->originally_referenced_from());
+
+  // Defining cfg as a Config upgrades ITEM_UNKNOWN to ITEM_CONFIG and
+  // attributes originally_referenced_from to the Config definition rather than
+  // the ITEM_UNKNOWN reference.
+  auto cfg = std::make_unique<Config>(&settings_, cfg_label);
+  cfg->set_defined_from(&config_origin);
+  builder_.ItemDefined(std::move(cfg));
+
+  EXPECT_EQ(BuilderRecord::ITEM_CONFIG, cfg_record->type());
+  EXPECT_EQ(&config_origin, cfg_record->originally_referenced_from());
+
+  // Target B referencing cfg as a Target dep triggers a type mismatch error.
+  auto b = std::make_unique<Target>(&settings_, b_label, Target::ACTION);
+  LabelTargetPair bad_dep(cfg_label);
+  bad_dep.origin = &target_origin;
+  b->private_deps().push_back(bad_dep);
+  builder_.ItemDefined(std::move(b));
+
+  scheduler().Run();
+  EXPECT_TRUE(scheduler().is_failed());
 }
 
 }  // namespace gn_builder_unittest

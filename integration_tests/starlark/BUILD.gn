@@ -3,6 +3,7 @@
 # found in the LICENSE file.
 
 load(":actions.scl", "action_rules")
+load(":dependencies.scl", "dependencies")
 load(":filegroup.scl", "filegroup", "filegroups")
 load(":inputs.scl", "custom_shared_library")
 
@@ -32,4 +33,26 @@ custom_shared_library("custom_shared") {
 }
 
 action_rules("actions") {
+}
+
+dependencies("dependencies") {
+  deps = [
+    ":config",
+    ":filegroup",
+    ":non_starlark",
+    ":pool",
+    "first.txt",
+  ]
+}
+
+shared_library("non_starlark") {
+  sources = [ "non_starlark.cc" ]
+}
+
+config("config") {
+  defines = [ "FOO=BAR" ]
+}
+
+pool("pool") {
+  depth = 1
 }

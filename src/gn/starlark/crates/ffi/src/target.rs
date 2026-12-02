@@ -131,14 +131,14 @@ impl Target {
     }
 }
 
-/// Executes the rule implementation for a target if it has a custom
+/// Executes the rule implementation for an item if it has a custom
 /// Starlark rule.
 pub fn execute_rule_impl(
-    target: &'static crate::bridge::CxxTarget,
+    item: &'static crate::bridge::CxxItem,
     session: &'static crate::Session,
     err: std::pin::Pin<&mut crate::bridge::Err>,
 ) -> &'static str {
-    let target_ref = TargetRef::new(target);
+    let target_ref = TargetRef::new(item);
     let res = rule::run(&target_ref, |t| {
         crate::eval_context::EvalContext::new_rule_impl(session, *t)
     });
@@ -165,7 +165,7 @@ pub fn execute_rule_impl(
 // Item::rust_target_storage_ in C++ uses `alignof(void*)`.
 const _: () = assert!(std::mem::align_of::<Target>() <= std::mem::align_of::<*const ()>());
 
-impl std::ops::Deref for crate::bridge::CxxTarget {
+impl std::ops::Deref for crate::bridge::CxxItem {
     type Target = Target;
 
     fn deref(&self) -> &Self::Target {

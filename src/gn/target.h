@@ -329,8 +329,8 @@ class Target : public Item {
   // and must preserve both the exact traversal order of `Attr::dependencies()`
   // and duplicate entries (never sorted or deduplicated), since
   // `create_ctx_fields()` consumes it positionally.
-  const LabelTargetVector& starlark_deps() const { return starlark_deps_; }
-  LabelTargetVector& starlark_deps() { return starlark_deps_; }
+  const LabelItemVector& starlark_deps() const { return starlark_deps_; }
+  LabelItemVector& starlark_deps() { return starlark_deps_; }
 
   // List of configs that this class inherits settings from. Once a target is
   // resolved, this will also list all-dependent and public configs.
@@ -614,7 +614,7 @@ class Target : public Item {
   LabelTargetVector data_deps_;
   LabelTargetVector validations_;
   LabelTargetVector gen_deps_;
-  LabelTargetVector starlark_deps_;
+  LabelItemVector starlark_deps_;
 
   // See getters for more info.
   UniqueVector<LabelConfigPair> configs_;

@@ -6,14 +6,14 @@ use starlark::values::{AllocValue, Heap, ProvidesStaticType, StarlarkValue, Valu
 use starlark_derive::{NoSerialize, starlark_value};
 use types::{LabelRef, TargetRef as _};
 
-/// A reference to a GN target exposed to Starlark.
+/// A reference to a GN target-like object (item) exposed to Starlark.
 #[derive(Clone, Copy, ProvidesStaticType, NoSerialize)]
-pub struct TargetRef(&'static crate::bridge::CxxTarget);
+pub struct TargetRef(&'static crate::bridge::CxxItem);
 
 impl TargetRef {
-    /// Creates a new reference to a C++ target.
-    pub fn new(target: &'static crate::bridge::CxxTarget) -> Self {
-        Self(target)
+    /// Creates a new reference to a C++ item.
+    pub fn new(item: &'static crate::bridge::CxxItem) -> Self {
+        Self(item)
     }
 
     /// Returns the package directory of this target.
@@ -32,6 +32,13 @@ impl TargetRef {
         self.settings().toolchain_label().as_ref()
     }
 
+    /// Returns the underlying `CxxTarget` if this item is a target.
+    pub fn as_target(&self) -> Option<&crate::bridge::CxxTarget> {
+        // Safety: `AsTarget()` returns either null or a valid `Target*` with the
+        // same lifetime as `self`.
+        unsafe { self.as_target_cxx().as_ref() }
+    }
+
     /// Returns the evaluated rule result, lazily evaluating built-in targets on demand.
     pub fn evaluated(
         &self,
@@ -40,7 +47,7 @@ impl TargetRef {
     > {
         self.rust_target().evaluated.get_or_init(|| {
             assert!(self.is_builtin(), "Non-builtin rules should be evaluated eagerly and thus should have no race conditions");
-            let session = crate::bridge::target_session(self.0);
+            let session = crate::bridge::item_session(self.0);
             rule::run(self, |t| {
                 crate::eval_context::EvalContext::new_rule_impl(session, *t)
             })
@@ -71,7 +78,7 @@ impl PartialEq for TargetRef {
 impl Eq for TargetRef {}
 
 impl std::ops::Deref for TargetRef {
-    type Target = crate::bridge::CxxTarget;
+    type Target = crate::bridge::CxxItem;
 
     fn deref(&self) -> &Self::Target {
         self.0
@@ -167,10 +174,9 @@ impl types::TargetRef for TargetRef {
     }
 
     fn outputs(&self) -> Vec<types::File> {
-        self.computed_outputs()
-            .iter()
-            .map(|f| f.to_rust())
-            .collect()
+        self.as_target()
+            .map(|t| t.computed_outputs().iter().map(|f| f.to_rust()).collect())
+            .unwrap_or_default()
     }
 
     fn output_type(&self) -> Option<types::OutputType> {
@@ -182,35 +188,39 @@ impl types::TargetRef for TargetRef {
     }
 
     fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>> {
-        let Some(output_type) = self.output_type() else {
+        let (Some(output_type), Some(cxx_target)) = (self.output_type(), self.as_target()) else {
             return vec![];
         };
         let mut attrs = vec![];
         let settings = self.settings();
         // The order here needs to match the order in OutputType::attrs
         if output_type.has_sources() {
-            attrs.push(heap.alloc(if self.all_headers_public() {
-                self.sources()
+            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
+                cxx_target
+                    .sources()
                     .iter()
                     .filter(|s| !s.is_header())
                     .map(|s| heap.alloc(s.to_rust(settings)))
                     .collect::<Vec<_>>()
             } else {
-                self.sources()
+                cxx_target
+                    .sources()
                     .iter()
                     .map(|s| heap.alloc(s.to_rust(settings)))
                     .collect::<Vec<_>>()
             }));
         }
         if output_type.has_public() {
-            attrs.push(heap.alloc(if self.all_headers_public() {
-                self.sources()
+            attrs.push(heap.alloc(if cxx_target.all_headers_public() {
+                cxx_target
+                    .sources()
                     .iter()
                     .filter(|s| s.is_header())
                     .map(|s| heap.alloc(s.to_rust(settings)))
                     .collect::<Vec<_>>()
             } else {
-                self.public_headers()
+                cxx_target
+                    .public_headers()
                     .iter()
                     .map(|s| heap.alloc(s.to_rust(settings)))
                     .collect::<Vec<_>>()
@@ -219,9 +229,11 @@ impl types::TargetRef for TargetRef {
         if output_type.has_deps() {
             attrs.push(
                 heap.alloc(
-                    self.private_deps()
+                    cxx_target
+                        .private_deps()
                         .iter()
-                        .map(|target| heap.alloc(target.to_rust()))
+                        // Safety: Builder resolves `private_deps` before rule evaluation.
+                        .map(|target| heap.alloc(unsafe { target.to_rust() }))
                         .collect::<Vec<_>>(),
                 ),
             );
@@ -229,9 +241,11 @@ impl types::TargetRef for TargetRef {
         if output_type.has_public_deps() {
             attrs.push(
                 heap.alloc(
-                    self.public_deps()
+                    cxx_target
+                        .public_deps()
                         .iter()
-                        .map(|target| heap.alloc(target.to_rust()))
+                        // Safety: Builder resolves `public_deps` before rule evaluation.
+                        .map(|target| heap.alloc(unsafe { target.to_rust() }))
                         .collect::<Vec<_>>(),
                 ),
             );
@@ -250,15 +264,35 @@ impl attr::TargetAttrExt for TargetRef {
     }
 
     fn deps(&self) -> impl Iterator<Item = Self> + '_ {
-        self.starlark_deps().iter().map(|pair| pair.to_rust())
+        self.as_target().into_iter().flat_map(|cxx| {
+            cxx.starlark_deps()
+                .iter()
+                // Safety: Builder resolves `starlark_deps` before rule evaluation.
+                .map(|pair| unsafe { pair.to_rust() })
+        })
+    }
+}
+
+impl crate::bridge::LabelItemPair {
+    /// Returns the resolved item as a `TargetRef`.
+    ///
+    /// # Safety
+    /// Must only be called after `Builder` has resolved this dependency so
+    /// `self.ptr` is non-null.
+    pub(crate) unsafe fn to_rust(&self) -> TargetRef {
+        // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
+        TargetRef(unsafe { crate::bridge::label_item_pair_item(self) })
     }
 }
 
 impl crate::bridge::LabelTargetPair {
-    /// Returns the resolved target.
+    /// Returns the resolved target as a `TargetRef`.
     ///
-    /// Must only be called if the target is already resolved.
-    pub fn to_rust(&self) -> TargetRef {
-        TargetRef(crate::bridge::label_target_pair_target(self))
+    /// # Safety
+    /// Must only be called after `Builder` has resolved this dependency so
+    /// `self.ptr` is non-null.
+    pub(crate) unsafe fn to_rust(&self) -> TargetRef {
+        // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
+        TargetRef(unsafe { crate::bridge::label_target_pair_item(self) })
     }
 }

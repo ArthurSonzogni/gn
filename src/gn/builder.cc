@@ -369,6 +369,25 @@ BuilderRecord* Builder::GetOrCreateRecordOfType(const Label& label,
 
   // Check types, if the record was not just created.
   if (!pair.first && record->type() != type) {
+    // If we request ITEM_UNKNOWN, we don't care what type it is.
+    if (type == BuilderRecord::ITEM_UNKNOWN) {
+      // Starlark dependencies always carry a non-empty toolchain label, whereas
+      // Toolchain labels have an empty toolchain part, so they cannot match.
+      DCHECK_NE(record->type(), BuilderRecord::ITEM_TOOLCHAIN);
+      return record;
+    }
+    // We previously requested ITEM_UNKNOWN. Now we know what type it should be.
+    if (record->type() == BuilderRecord::ITEM_UNKNOWN) {
+      // Starlark dependencies always carry a non-empty toolchain label, whereas
+      // Toolchain labels have an empty toolchain part, so they cannot match.
+      DCHECK(type != BuilderRecord::ITEM_TOOLCHAIN);
+      record->set_type(type);
+      // We don't care about the place where it was requested from when it
+      // requested UNKNOWN.
+      if (request_from)
+        record->set_originally_referenced_from(request_from);
+      return record;
+    }
     std::string msg =
         "The type of " + label.GetUserVisibleName(true) + "\nhere is a " +
         BuilderRecord::GetNameForType(type) + " but was previously seen as a " +
@@ -387,10 +406,9 @@ BuilderRecord* Builder::GetOrCreateRecordOfType(const Label& label,
   return record;
 }
 
-BuilderRecord* Builder::GetResolvedRecordOfType(const Label& label,
-                                                const ParseNode* origin,
-                                                BuilderRecord::ItemType type,
-                                                Err* err) {
+BuilderRecord* Builder::GetResolvedRecord(const Label& label,
+                                          const ParseNode* origin,
+                                          Err* err) {
   BuilderRecord* record = GetRecord(label);
   if (!record) {
     *err = Err(origin, "Item not found",
@@ -400,20 +418,30 @@ BuilderRecord* Builder::GetResolvedRecordOfType(const Label& label,
     return nullptr;
   }
 
-  const Item* item = record->item();
-  if (!item) {
+  if (!record->item()) {
     *err = Err(
         origin, "Item not resolved.",
         "\"" + label.GetUserVisibleName(true) + "\" hasn't been resolved.\n");
     return nullptr;
   }
 
-  if (!BuilderRecord::IsItemOfType(item, type)) {
+  return record;
+}
+
+BuilderRecord* Builder::GetResolvedRecordOfType(const Label& label,
+                                                const ParseNode* origin,
+                                                BuilderRecord::ItemType type,
+                                                Err* err) {
+  BuilderRecord* record = GetResolvedRecord(label, origin, err);
+  if (!record)
+    return nullptr;
+
+  if (!BuilderRecord::IsItemOfType(record->item(), type)) {
     *err =
         Err(origin,
             std::string("This is not a ") + BuilderRecord::GetNameForType(type),
             "\"" + label.GetUserVisibleName(true) + "\" refers to a " +
-                item->GetItemTypeName() + " instead of a " +
+                record->item()->GetItemTypeName() + " instead of a " +
                 BuilderRecord::GetNameForType(type) + ".");
     return nullptr;
   }
@@ -439,6 +467,19 @@ bool Builder::AddDeps(BuilderRecord* record,
   for (const auto& config : configs) {
     BuilderRecord* dep_record = GetOrCreateRecordOfType(
         config.label, config.origin, BuilderRecord::ITEM_CONFIG, err);
+    if (!dep_record)
+      return false;
+    record->AddDep(dep_record);
+  }
+  return true;
+}
+
+bool Builder::AddDeps(BuilderRecord* record,
+                      const LabelItemVector& items,
+                      Err* err) {
+  for (const auto& item : items) {
+    BuilderRecord* dep_record = GetOrCreateRecordOfType(
+        item.label, item.origin, BuilderRecord::ITEM_UNKNOWN, err);
     if (!dep_record)
       return false;
     record->AddDep(dep_record);
@@ -627,6 +668,23 @@ bool Builder::ResolveDeps(LabelTargetVector* deps, Err* err) {
     if (!record)
       return false;
     cur.ptr = record->item()->AsTarget();
+  }
+  return true;
+}
+
+bool Builder::ResolveDeps(LabelItemVector* deps, Err* err) {
+  for (LabelItemPair& cur : *deps) {
+    DCHECK(!cur.ptr);
+
+    // Note: This will *not* work on toolchains. For now, attempting to add a
+    // dep on a toolchain will just fail to find the dep.
+    BuilderRecord* record = GetResolvedRecord(cur.label, cur.origin, err);
+    if (!record) {
+      return false;
+    }
+
+    DCHECK(!record->item()->AsToolchain());
+    cur.ptr = record->item();
   }
   return true;
 }

@@ -71,9 +71,6 @@ const FfiTarget& Item::rust_target() const {
 #if DCHECK_IS_ON()
   DCHECK(rust_target_initialized_);
 #endif
-  // TODO(crbug.com/528225104): FfiTarget currently assumes it's pointing at a
-  // Target object.
-  CHECK(AsTarget());
   return *reinterpret_cast<const FfiTarget*>(rust_target_storage_);
 }
 
