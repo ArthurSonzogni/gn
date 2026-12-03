@@ -8000,11 +8000,12 @@
       new compatibility level so projects can opt out until their codebase is
       updated.
 
-      If not explicitly set, we assume the latest compatibility level.
+      If not explicitly set, GN implements the features of the latest
+      compatibility level (currently 0; minimum supported is 0).
 
-      Unless we have requests to extend this deadline for a particular
-      compatibility level, GN will generally support old levels for at least 1
-      month (longer for large changes).
+      To keep GN code simple, older compatibility levels are retired after
+      some time, usually after one month of their deprecation being announced
+      on the @gn-dev mailing list.
 
   experimental_collect_validations_metadata [optional]
       NOTE: This flag is experimental and will be removed in the future.

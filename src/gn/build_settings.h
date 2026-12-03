@@ -190,9 +190,9 @@ class BuildSettings {
     experimental_collect_validations_metadata_ = value;
   }
 
-  // Compatibility level specified in the .gn file.
+  // Returns whether a given compatibility level is supported.
   bool SupportsCompatibilityLevel(CompatibilityLevel level) const {
-    return compatibility_level_.supports(level);
+    return compatibility_level_ >= level;
   }
   void set_compatibility_level(CompatibilityLevel level) {
     compatibility_level_ = level;

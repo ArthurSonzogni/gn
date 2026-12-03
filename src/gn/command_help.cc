@@ -193,7 +193,7 @@ void PrintAllHelp() {
                  DECORATION_NONE, NO_ESCAPING);
   }
   PrintLongHelp(kBuildArgs_Help, "buildargs");
-  PrintLongHelp(kDotfile_Help, "dotfile");
+  PrintLongHelp(GetDotfileHelp(), "dotfile");
   PrintLongHelp(kExecution_Help, "execution");
   PrintLongHelp(kGrammar_Help, "grammar");
   PrintLongHelp(kInputOutputConversion_Help, "io_conversion");
@@ -334,7 +334,7 @@ int RunHelp(const std::vector<std::string>& args) {
   random_topics["all"] = PrintAllHelp;
   random_topics["execution"] = []() { PrintLongHelp(kExecution_Help); };
   random_topics["buildargs"] = []() { PrintLongHelp(kBuildArgs_Help); };
-  random_topics["dotfile"] = []() { PrintLongHelp(kDotfile_Help); };
+  random_topics["dotfile"] = []() { PrintLongHelp(GetDotfileHelp()); };
   random_topics["grammar"] = []() { PrintLongHelp(kGrammar_Help); };
   random_topics["io_conversion"] = []() {
     PrintLongHelp(kInputOutputConversion_Help);

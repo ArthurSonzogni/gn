@@ -7,9 +7,7 @@
 
 #include <stdint.h>
 
-#include <array>
-#include <cstddef>
-#include <string_view>
+#include <compare>
 
 #include "gn/err.h"
 
@@ -20,78 +18,46 @@ class Value;
 // Process for making backwards-incompatible changes:
 // - File a tracking bug at https://gn.g-issues.chromium.org/issues/new for
 //   deprecating the old compatibility level, and use bugjuggler to assign it
-//   to yourself after the deprecation window has passed (at least 1 month,
-//   longer for large changes).
-// - Add a new enum value (e.g. `kNewLevel`) to `CompatibilityLevel::Level`
-//   immediately before `kNext`.
+//   to yourself after the deprecation window has passed (usually at least 1
+//   month after deprecation is announced on @gn-dev, longer for large changes).
+// - Add a new constant (e.g. `kNewLevel = kCurrent + 1`) in
+//   `CompatibilityLevel` and update `kCurrent = kNewLevel`.
 // - Gate the backwards-incompatible behavior on
 //   `build_settings->SupportsCompatibilityLevel(CompatibilityLevel::kNewLevel)`,
 //   keeping the previous behavior for older levels.
-// - Add an entry to `kCompatibilityLevels` describing the changes from the
-//   previous level (including the tracking bug URL).
+// - Populate `levels[kNewLevel]` in `kLevelDescriptions` in
+//   `compatibility_level.cc` describing the changes from the previous level
+//   (including the tracking bug URL).
 //
-// Process for removing old compatibility levels / flags (after the deprecation
-// window):
+// Process for removing old compatibility levels / flags (after announcing
+// deprecation on @gn-dev and waiting through the deprecation window):
 // - Check the tracking bug for any requests to extend the deprecation deadline.
-// - Delete the oldest enumerator(s) from `CompatibilityLevel::Level` (must be
-//   removed in order).
-// - Add the number of deleted items to `kLastUnsupported`.
-// - Keep old entries in `kCompatibilityLevels` so indices remain aligned with
-//   `Level` values.
+// - Update `kMin` to the new minimum supported level (keeping indices in
+//   `kLevelDescriptions` aligned with compatibility level values).
 // - Replace `build_settings->SupportsCompatibilityLevel(kRemovedFlag)` with
 //   `true` and simplify code paths.
 class CompatibilityLevel {
  public:
-  enum Level : int64_t {
-    // The minimum supported level - 1.
-    // This must be incremented when deleting enum entries, and enum entries
-    // must be deleted in order.
-    kLastUnsupported = -1,
+  static constexpr int64_t kInitial = 0;
 
-    kInitial,
-
-    kNext,
-  };
-
-  static constexpr Level kMin =
-      static_cast<Level>(static_cast<int64_t>(Level::kLastUnsupported) + 1);
-  static constexpr Level kCurrent =
-      static_cast<Level>(static_cast<int64_t>(Level::kNext) - 1);
+  static constexpr int64_t kMin = kInitial;
+  static constexpr int64_t kCurrent = kInitial;
 
   constexpr CompatibilityLevel() = default;
-  constexpr CompatibilityLevel(Level level) : level_(level) {}
+  constexpr CompatibilityLevel(int64_t level) : level_(level) {}
 
   // Extracts and validates `compatibility_level` against `[kMin, kCurrent]`.
+  // nullptr parses as kCurrent.
   static Result<CompatibilityLevel> Parse(const Value* value);
 
-  constexpr bool supports(CompatibilityLevel other) const {
-    return level_ >= other.level_;
+  constexpr auto operator<=>(CompatibilityLevel other) const {
+    return level_ <=> other.level_;
   }
 
  private:
-  constexpr explicit CompatibilityLevel(int64_t level)
-      : level_(static_cast<Level>(level)) {}
-
   // By defaulting to kCurrent, we ensure that any project that does not
   // explicitly specify `compatibility_level` is pinned to the latest.
-  Level level_ = kCurrent;
+  int64_t level_ = kCurrent;
 };
-
-// Descriptions of breaking changes between adjacent compatibility levels.
-// Entry `i` describes the changes between compatibility level `i` and `i + 1`.
-inline constexpr std::array<std::string_view,
-                            static_cast<size_t>(CompatibilityLevel::kCurrent)>
-    kCompatibilityLevels = {};
-
-// If we're missing an entry, it will try to default-initialize it. We don't
-// want that.
-static_assert([]() {
-  for (std::string_view desc : kCompatibilityLevels) {
-    if (desc.empty()) {
-      return false;
-    }
-  }
-  return true;
-}());
 
 #endif  // TOOLS_GN_COMPATIBILITY_LEVEL_H_

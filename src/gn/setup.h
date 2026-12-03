@@ -7,6 +7,7 @@
 
 #include <functional>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "base/files/file_path.h"
@@ -28,7 +29,7 @@ namespace base {
 class CommandLine;
 }
 
-extern const char kDotfile_Help[];
+std::string GetDotfileHelp();
 
 // Helper class to set up the build settings and environment for the various
 // commands to run.
