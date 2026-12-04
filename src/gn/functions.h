@@ -325,6 +325,14 @@ Value RunProcessFileTemplate(Scope* scope,
                              const std::vector<Value>& args,
                              Err* err);
 
+extern const char kRange[];
+extern const char kRange_HelpShort[];
+extern const char kRange_Help[];
+Value RunRange(Scope* scope,
+               const FunctionCallNode* function,
+               const std::vector<Value>& args,
+               Err* err);
+
 extern const char kReadFile[];
 extern const char kReadFile_HelpShort[];
 extern const char kReadFile_Help[];

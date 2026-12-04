@@ -63,6 +63,7 @@
     *   [print: Prints to the console.](#func_print)
     *   [print_stack_trace: Prints a stack trace.](#func_print_stack_trace)
     *   [process_file_template: Do template expansion over a list of files.](#func_process_file_template)
+    *   [range: Returns a list of integers from 0 to N - 1.](#func_range)
     *   [read_file: Read a file into a variable.](#func_read_file)
     *   [rebase_path: Rebase a file or directory to another location.](#func_rebase_path)
     *   [set_default_toolchain: Sets the default toolchain name.](#func_set_default_toolchain)
@@ -3501,6 +3502,25 @@
       "//out/Debug/foo.h"
       "//out/Debug/bar.cc"
       "//out/Debug/bar.h" ]
+```
+### <a name="func_range"></a>**range**: Returns a list of integers from 0 to N - 1.&nbsp;[Back to Top](#gn-reference)
+
+```
+  range(count)
+
+  Returns a list of integers [0, 1, ..., count - 1] for a non-negative
+  integer count.
+```
+
+#### **Examples**
+
+```
+  range(0)  # []
+  range(3)  # [0, 1, 2]
+
+  foreach(i, range(3)) {
+    print(i)
+  }
 ```
 ### <a name="func_read_file"></a>**read_file**: Read a file into a variable.&nbsp;[Back to Top](#gn-reference)
 
