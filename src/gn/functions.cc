@@ -1548,6 +1548,7 @@ struct FunctionInfoInitializer {
     INSERT_FUNCTION(Range, false)
     INSERT_FUNCTION(ReadFile, false)
     INSERT_FUNCTION(RebasePath, false)
+    INSERT_FUNCTION(ScopeKeys, false)
     INSERT_FUNCTION(SetDefaults, false)
     INSERT_FUNCTION(SetDefaultToolchain, false)
     INSERT_FUNCTION(SplitList, false)

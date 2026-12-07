@@ -66,6 +66,7 @@
     *   [range: Returns a list of integers from 0 to N - 1.](#func_range)
     *   [read_file: Read a file into a variable.](#func_read_file)
     *   [rebase_path: Rebase a file or directory to another location.](#func_rebase_path)
+    *   [scope_keys: Returns a sorted list of a scope's variable names.](#func_scope_keys)
     *   [set_default_toolchain: Sets the default toolchain name.](#func_set_default_toolchain)
     *   [set_defaults: Set default values for a target type.](#func_set_defaults)
     *   [split_list: Splits a list into N different sub-lists.](#func_split_list)
@@ -3641,6 +3642,31 @@
       "--rel",
       rebase_path("relative_path.txt", root_build_dir)
     ] + rebase_path(sources, root_build_dir)
+  }
+```
+### <a name="func_scope_keys"></a>**scope_keys**: Returns a sorted list of a scope's variable names.&nbsp;[Back to Top](#gn-reference)
+
+```
+  scope_keys(scope)
+
+  Returns a list of strings containing the names of all variables defined
+  directly in the given scope, sorted in lexicographical order. Variables
+  inherited from enclosing scopes are not included.
+
+  Enumerating keys does not mark the variables inside the scope as used.
+```
+
+#### **Examples**
+
+```
+  s = {
+    b = 2
+    a = 1
+  }
+  scope_keys(s)  # [ "a", "b" ]
+
+  foreach(key, scope_keys(s)) {
+    print("$key = ${s[key]}")
   }
 ```
 ### <a name="func_set_default_toolchain"></a>**set_default_toolchain**: Sets the default toolchain name.&nbsp;[Back to Top](#gn-reference)
