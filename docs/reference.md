@@ -76,6 +76,7 @@
     *   [template: Define a template rule.](#func_template)
     *   [tool: Specify arguments to a toolchain tool.](#func_tool)
     *   [toolchain: Defines a toolchain.](#func_toolchain)
+    *   [type: Returns a string describing the type of a value.](#func_type)
     *   [write_file: Write a file to disk.](#func_write_file)
 *   [Built-in predefined variables](#predefined_variables)
     *   [current_cpu: [string] The processor architecture of the current toolchain.](#var_current_cpu)
@@ -4815,6 +4816,39 @@
         ...
       }
     }
+```
+### <a name="func_type"></a>**type**: Returns a string describing the type of a value.&nbsp;[Back to Top](#gn-reference)
+
+```
+  type(value)
+
+  Returns the type name of the given value as a string. Possible return
+  values are:
+    "boolean"
+    "integer"
+    "string"
+    "list"
+    "scope"
+```
+
+#### **Examples**
+
+```
+  type(true)      # "boolean"
+  type(42)        # "integer"
+  type("hello")   # "string"
+  type([ 1, 2 ])  # "list"
+  type({ a = 1 }) # "scope"
+
+  # Distinguishing a simple string from a detailed scope argument:
+  if (type(invoker.config) == "string") {
+    config_name = invoker.config
+  } else if (type(invoker.config) == "scope") {
+    config = invoker.config
+    config_name = config.name
+  } else {
+    assert(false, "config must be a string or a scope")
+  }
 ```
 ### <a name="func_write_file"></a>**write_file**: Write a file to disk.&nbsp;[Back to Top](#gn-reference)
 

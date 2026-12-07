@@ -1558,6 +1558,7 @@ struct FunctionInfoInitializer {
     INSERT_FUNCTION(Template, false)
     INSERT_FUNCTION(Tool, false)
     INSERT_FUNCTION(Toolchain, false)
+    INSERT_FUNCTION(Type, false)
     INSERT_FUNCTION(WriteFile, false)
 
 #undef INSERT_FUNCTION

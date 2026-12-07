@@ -455,6 +455,14 @@ Value RunToolchain(Scope* scope,
                    BlockNode* block,
                    Err* err);
 
+extern const char kType[];
+extern const char kType_HelpShort[];
+extern const char kType_Help[];
+Value RunType(Scope* scope,
+              const FunctionCallNode* function,
+              const std::vector<Value>& args,
+              Err* err);
+
 extern const char kWriteFile[];
 extern const char kWriteFile_HelpShort[];
 extern const char kWriteFile_Help[];
