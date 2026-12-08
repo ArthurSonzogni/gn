@@ -101,7 +101,7 @@ where
                 return Err(crate::Error::MissingProvider {
                     rule: rule.name().to_string(),
                     target: target.label().to_owned(),
-                    provider: provider.as_ref().clone(),
+                    provider: provider.as_ref().to_string(),
                 }
                 .into());
             }

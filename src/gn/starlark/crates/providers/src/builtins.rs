@@ -45,7 +45,7 @@ pub struct BuiltinProviders(OwnedFrozen<BuiltinProvidersInternal<'static>>);
 struct BuiltinProvidersInternal<'v> {
     /// Default instance of `DefaultInfo`.
     default_defaultinfo: Value<'v>,
-    default_info: ValueTyped<'v, ProviderType>,
+    default_info: ValueTyped<'v, ProviderType<'v>>,
 }
 
 impl BuiltinProviders {
@@ -58,7 +58,7 @@ impl BuiltinProviders {
                     .get_ref("DefaultInfo")
                     .expect("DefaultInfo provider not registered in globals")
                     .add_to_frozen_heap(heap);
-                let default_info = ValueTyped::<ProviderType>::new(default_info_val).unwrap();
+                let default_info = ValueTyped::<ProviderType<'_>>::new(default_info_val).unwrap();
 
                 let default_defaultinfo = heap.alloc(ProviderInstance {
                     provider_type: default_info,
@@ -99,7 +99,7 @@ impl BuiltinProviders {
 }
 
 pub(crate) fn new_defaultinfo<'v>(
-    provider_type: ValueTyped<'v, ProviderType>,
+    provider_type: ValueTyped<'v, ProviderType<'v>>,
     files: Value<'v>,
     executable: Option<Value<'v>>,
     heap: &Heap<'v>,
@@ -116,19 +116,24 @@ pub(crate) fn new_defaultinfo<'v>(
 pub(crate) fn register_builtin_providers_globals(builder: &mut GlobalsBuilder) {
     builder.set(
         "DefaultInfo",
-        ProviderType::new_builtin(
-            DEFAULT_INFO_ID,
-            "DefaultInfo",
-            &[
-                (
-                    "files",
-                    Defaulted(Some(OwnedFrozen::build(
-                        FrozenHeapName::user("//builtins:empty_depset"),
-                        |heap| heap.alloc(depset::Depset::default()),
-                    ))),
-                ),
-                ("executable", Defaulted(None)),
-            ],
+        OwnedFrozen::<Value<'static>>::build(
+            FrozenHeapName::user("//builtins:default_info"),
+            |fh| {
+                fh.alloc(ProviderType::new_builtin(
+                    DEFAULT_INFO_ID,
+                    "DefaultInfo",
+                    &[
+                        (
+                            "files",
+                            Defaulted(Some(OwnedFrozen::build(
+                                FrozenHeapName::user("//builtins:empty_depset"),
+                                |heap| heap.alloc(depset::Depset::default()),
+                            ))),
+                        ),
+                        ("executable", Defaulted(None)),
+                    ],
+                ))
+            },
         ),
     );
 }

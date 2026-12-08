@@ -19,7 +19,7 @@ use crate::provider_type::ProviderType;
 #[derive(Allocative, Clone, Freeze, NoSerialize, ProvidesStaticType, Trace)]
 #[repr(C)]
 pub struct ProviderInstance<'v> {
-    pub(crate) provider_type: ValueTyped<'v, ProviderType>,
+    pub(crate) provider_type: ValueTyped<'v, ProviderType<'v>>,
     pub(crate) values: Box<[Option<Value<'v>>]>,
 }
 

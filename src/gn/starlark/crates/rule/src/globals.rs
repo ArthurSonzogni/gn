@@ -84,7 +84,7 @@ macro_rules! register_rule_globals {
                 >,
                 #[starlark(require = named)] provides: Option<
                     starlark::values::list::UnpackList<
-                        starlark::values::ValueTyped<'v, $crate::providers::ProviderType>,
+                        starlark::values::ValueTyped<'v, $crate::providers::ProviderType<'v>>,
                     >,
                 >,
                 eval: &mut starlark::eval::Evaluator<'v, '_, '_>,

@@ -62,7 +62,7 @@ pub struct AttrSchema<'v> {
     pub(crate) allow_files: AllowFilesSchema,
     pub(crate) cfg: AttrCfg,
     // The outer layer represents ANY while the inner layer represents ALL.
-    pub(crate) providers: Vec<Vec<ValueTyped<'v, ProviderType>>>,
+    pub(crate) providers: Vec<Vec<ValueTyped<'v, ProviderType<'v>>>>,
     pub(crate) doc: String,
 }
 

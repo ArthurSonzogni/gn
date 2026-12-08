@@ -126,7 +126,7 @@ impl<'v> StarlarkValue<'v> for FileTarget {
     }
 
     fn at(&self, index: Value<'v>, heap: Heap<'v>) -> starlark::Result<Value<'v>> {
-        let Some(provider_type) = ValueTyped::<ProviderType>::new(index) else {
+        let Some(provider_type) = ValueTyped::<ProviderType<'v>>::new(index) else {
             return ValueError::unsupported_with(self, "[]", index);
         };
         if provider_type.id == DEFAULT_INFO_ID {
@@ -143,7 +143,7 @@ impl<'v> StarlarkValue<'v> for FileTarget {
     }
 
     fn is_in(&self, index: Value<'v>) -> starlark::Result<bool> {
-        let Some(provider_type) = index.downcast_ref::<ProviderType>() else {
+        let Some(provider_type) = ProviderType::from_value(index) else {
             return ValueError::unsupported_with(self, "in", index);
         };
         Ok(provider_type.id == DEFAULT_INFO_ID)

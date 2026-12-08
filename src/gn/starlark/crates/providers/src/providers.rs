@@ -59,13 +59,10 @@ impl<'v> Providers<'v> {
         source: &impl StarlarkValue<'a>,
         key: Value<'_>,
     ) -> starlark::Result<Option<Value<'v>>> {
-        let Some(key) = &key
-            .downcast_ref::<crate::provider_type::ProviderType>()
-            .map(|p| p.id)
-        else {
+        let Some(key) = crate::ProviderType::from_value(key).map(|p| p.id) else {
             return starlark::values::ValueError::unsupported_with(source, "[]", key);
         };
-        Ok(self.providers.get(key).copied())
+        Ok(self.providers.get(&key).copied())
     }
 
     /// Returns whether a provider instance exists for the given provider type value.
@@ -74,13 +71,10 @@ impl<'v> Providers<'v> {
         source: &impl StarlarkValue<'a>,
         key: Value<'_>,
     ) -> starlark::Result<bool> {
-        let Some(key) = &key
-            .downcast_ref::<crate::provider_type::ProviderType>()
-            .map(|p| p.id)
-        else {
+        let Some(key) = crate::ProviderType::from_value(key).map(|p| p.id) else {
             return starlark::values::ValueError::unsupported_with(source, "in", key);
         };
-        Ok(self.providers.contains_key(key))
+        Ok(self.providers.contains_key(&key))
     }
 
     /// Returns whether a provider instance exists for the given [`ProviderId`].

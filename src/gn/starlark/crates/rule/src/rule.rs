@@ -42,7 +42,7 @@ pub struct Rule<'v, C: EvalContextAttrExt + 'static> {
     pub(crate) output_type: Option<OutputType>,
     pub(crate) implementation: Value<'v>,
     pub(crate) parent: Option<ValueTyped<'v, Self>>,
-    pub(crate) provides: Vec<ValueTyped<'v, ProviderType>>,
+    pub(crate) provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
     pub(crate) _phantom: PhantomData<C>,
 }
 
@@ -95,7 +95,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         attrs: SmallMap<String, AttrSchema<'v>>,
         parent: Option<ValueTyped<'v, Self>>,
         implementation: Value<'v>,
-        mut provides: Vec<ValueTyped<'v, ProviderType>>,
+        mut provides: Vec<ValueTyped<'v, ProviderType<'v>>>,
         frozen_heap: &FrozenHeap<'fh>,
         edge: HeapEdge<'v, 'fh>,
     ) -> Result<Self, starlark::Error> {

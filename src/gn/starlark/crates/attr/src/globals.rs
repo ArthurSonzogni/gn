@@ -19,8 +19,8 @@ use starlark_derive::{NoSerialize, starlark_module, starlark_value};
 use crate::{AttrKind, allow_files::AllowFiles, cfg::AttrCfg};
 
 pub(crate) type ProvidersArg<'v> = Either<
-    UnpackList<UnpackList<ValueTyped<'v, ProviderType>>>,
-    UnpackList<ValueTyped<'v, ProviderType>>,
+    UnpackList<UnpackList<ValueTyped<'v, ProviderType<'v>>>>,
+    UnpackList<ValueTyped<'v, ProviderType<'v>>>,
 >;
 
 /// The type that all parameters of attr.* get converted to.

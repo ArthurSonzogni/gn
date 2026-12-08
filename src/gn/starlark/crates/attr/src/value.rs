@@ -195,7 +195,7 @@ impl Attr {
 
 fn verify_providers<'v>(
     dep: &impl TargetRef,
-    required: &[Vec<ValueTyped<'v, ProviderType>>],
+    required: &[Vec<ValueTyped<'v, ProviderType<'v>>>],
 ) -> starlark::Result<()> {
     if required.is_empty()
         || required

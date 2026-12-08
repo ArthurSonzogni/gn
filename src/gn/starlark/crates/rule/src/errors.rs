@@ -32,7 +32,7 @@ pub enum Error {
     MissingProvider {
         rule: String,
         target: Label,
-        provider: providers::ProviderType,
+        provider: String,
     },
 }
 
