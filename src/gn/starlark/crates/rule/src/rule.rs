@@ -62,10 +62,10 @@ impl<'v, C: EvalContextAttrExt> fmt::Debug for Rule<'v, C> {
 /// support them in the future.
 const RESERVED_ATTRS: &[&str] = &["name", "testonly", "visibility"];
 
-fn merge_attrs(
-    parent_attrs: &SmallMap<String, AttrSchema>,
-    mut child_attrs: SmallMap<String, AttrSchema>,
-) -> Result<SmallMap<String, AttrSchema>, starlark::Error> {
+fn merge_attrs<'v>(
+    parent_attrs: &SmallMap<String, AttrSchema<'v>>,
+    mut child_attrs: SmallMap<String, AttrSchema<'v>>,
+) -> Result<SmallMap<String, AttrSchema<'v>>, starlark::Error> {
     let mut merged = SmallMap::with_capacity(parent_attrs.len() + child_attrs.len());
 
     // Order matters. Parent attributes need to be added first. This allows the
@@ -92,7 +92,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
     /// Creates a new `Rule` with the given attributes, implementation, and
     /// parent.
     pub fn new<'fh>(
-        attrs: SmallMap<String, AttrSchema>,
+        attrs: SmallMap<String, AttrSchema<'v>>,
         parent: Option<ValueTyped<'v, Self>>,
         implementation: Value<'v>,
         mut provides: Vec<ValueTyped<'v, ProviderType>>,
@@ -126,7 +126,7 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         };
         uniquify_small_vec(&mut provides);
 
-        let schema = edge.rebrand(CtxAttrSchema::new(attrs, output_type, frozen_heap));
+        let schema = CtxAttrSchema::new(attrs, output_type, frozen_heap, edge);
         Ok(Self {
             schema,
             once_named: Default::default(),
@@ -144,7 +144,12 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
         implementation: Value<'v>,
         frozen_heap: &FrozenHeap<'v>,
     ) -> Self {
-        let schema = CtxAttrSchema::new(SmallMap::new(), Some(builtin), frozen_heap);
+        let schema = CtxAttrSchema::new(
+            SmallMap::new(),
+            Some(builtin),
+            frozen_heap,
+            HeapEdge::identity(),
+        );
         let name: &str = builtin.into();
         let signature = build_signature(name, &schema, true);
         let once_named = OnceCell::new();

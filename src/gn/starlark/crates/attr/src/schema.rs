@@ -12,8 +12,10 @@ use either::Either;
 use providers::ProviderType;
 use starlark::{
     eval::ParametersSpecParam,
-    starlark_simple_value,
-    values::{Freeze, Heap, ProvidesStaticType, StarlarkValue, Trace, Value, none::NoneOr},
+    starlark_complex_value,
+    values::{
+        Freeze, Heap, ProvidesStaticType, StarlarkValue, Trace, Value, ValueTyped, none::NoneOr,
+    },
 };
 use starlark_derive::{NoSerialize, starlark_value};
 use types::{PackageRef, PathResolver};
@@ -51,42 +53,40 @@ pub enum AllowFilesSchema {
 
 /// Represents an attr.foo(...) parameter.
 /// Eg. attr.label(allow_single_file = True)
-#[derive(
-    Allocative, Clone, Debug, Eq, Freeze, NoSerialize, PartialEq, ProvidesStaticType, Trace,
-)]
-pub struct AttrSchema {
+#[derive(Allocative, Clone, Debug, Freeze, NoSerialize, ProvidesStaticType, Trace)]
+#[cfg_attr(test, derive(Eq, PartialEq))]
+pub struct AttrSchema<'v> {
     pub(crate) kind: AttrKind,
     pub(crate) default: Option<Attr>,
     pub(crate) disallow_empty: bool,
     pub(crate) allow_files: AllowFilesSchema,
     pub(crate) cfg: AttrCfg,
     // The outer layer represents ANY while the inner layer represents ALL.
-    pub(crate) providers: Vec<Vec<ProviderType>>,
+    pub(crate) providers: Vec<Vec<ValueTyped<'v, ProviderType>>>,
     pub(crate) doc: String,
 }
 
-starlark_simple_value!(AttrSchema);
+starlark_complex_value!(pub AttrSchema);
 
-impl Display for AttrSchema {
+impl<'v> Display for AttrSchema<'v> {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         write!(f, "{self:?}")
     }
 }
 
 #[starlark_value(type = "AttrSchema")]
-// Clippy recommends eliding the 'v lifetime, but the #[starlark_value] macro
-// requires it to be explicitly declared.
-#[allow(clippy::elidable_lifetime_names)]
-impl<'v> StarlarkValue<'v> for AttrSchema {
+impl<'v> StarlarkValue<'v> for AttrSchema<'v> {
+    type Canonical = Self;
+
     fn collect_repr(&self, collector: &mut String) {
         use std::fmt::Write as _;
         write!(collector, "{self:?}").unwrap();
     }
 }
 
-impl AttrSchema {
+impl<'v> AttrSchema<'v> {
     /// Creates an `AttrSchema` from validation attributes and registers it.
-    pub fn create<'v>(
+    pub fn create(
         kind: AttrKind,
         args: AttrSpecArgs<'v>,
         package: &PackageRef,
@@ -118,13 +118,9 @@ impl AttrSchema {
                     if lists.items.iter().any(|ps| ps.items.is_empty()) {
                         return Err(crate::Error::EmptyProviderGroup.into());
                     }
-                    lists
-                        .items
-                        .into_iter()
-                        .map(|ps| ps.items.into_iter().cloned().collect())
-                        .collect()
+                    lists.items.into_iter().map(|ps| ps.items).collect()
                 },
-                Some(Either::Right(ps)) => vec![ps.items.into_iter().cloned().collect()],
+                Some(Either::Right(ps)) => vec![ps.items],
             },
             doc: match args.doc {
                 None | Some(NoneOr::None) => String::new(),
@@ -242,11 +238,16 @@ mod tests {
     fn assert_eq_schema(
         a: &mut starlark::assert::Assert<'static>,
         code: &str,
-        expected: &AttrSchema,
+        expected: &AttrSchema<'static>,
     ) {
         let val = a.pass(code);
-        let unpacked: &AttrSchema = val.as_ref().value().downcast_ref::<AttrSchema>().unwrap();
-        assert_eq!(unpacked, expected);
+        val.by_ref(|v| {
+            let unpacked = AttrSchema::from_value(*v).unwrap();
+            assert_eq!(
+                unpacked,
+                starlark::values::HeapEdge::immortal().rebrand_ref(expected)
+            );
+        });
     }
 
     #[test]

@@ -82,7 +82,7 @@ impl Attr {
     /// Creates an `Attr` value from an input Starlark `Value`, applying default
     /// values from the schema if not provided.
     pub fn create(
-        schema: &AttrSchema,
+        schema: &AttrSchema<'_>,
         // Distinguish between an explicit = None and an implicit value not provided.
         value: Option<Value<'_>>,
         package: &PackageRef,
@@ -101,7 +101,7 @@ impl Attr {
     /// Coerces a Starlark `Value` into an `Attr` based on the validation rules
     /// in the `AttrSchema`.
     pub fn create_without_defaults(
-        schema: &AttrSchema,
+        schema: &AttrSchema<'_>,
         value: Value<'_>,
         package: &PackageRef,
         path_resolver: &PathResolver,

@@ -9,7 +9,7 @@ use starlark::{
     any::ProvidesStaticType,
     collections::SmallMap,
     values::{
-        Freeze, FrozenHeap, FrozenValueTyped, Heap, Trace, Value,
+        Freeze, FrozenHeap, FrozenValueTyped, Heap, HeapEdge, Trace, Value,
         record::{Field, FrozenRecordType, Record},
         typing::{TypeIdDomain, TypeInstanceId},
     },
@@ -50,7 +50,7 @@ pub struct CtxAttr<'v> {
 /// }
 #[derive(Allocative, Clone, Debug, Freeze, ProvidesStaticType, Trace)]
 pub struct CtxAttrSchema<'v> {
-    attrs: SmallMap<String, AttrSchema>,
+    attrs: SmallMap<String, AttrSchema<'v>>,
     attr: FrozenValueTyped<'v, FrozenRecordType<'v>>,
     files: FrozenValueTyped<'v, FrozenRecordType<'v>>,
     file: FrozenValueTyped<'v, FrozenRecordType<'v>>,
@@ -58,10 +58,11 @@ pub struct CtxAttrSchema<'v> {
 
 impl<'v> CtxAttrSchema<'v> {
     /// Creates a new `CtxAttrSchema`.
-    pub fn new(
-        attrs: SmallMap<String, AttrSchema>,
+    pub fn new<'fh>(
+        attrs: SmallMap<String, AttrSchema<'v>>,
         builtin: Option<OutputType>,
-        heap: &FrozenHeap<'v>,
+        heap: &FrozenHeap<'fh>,
+        edge: HeapEdge<'v, 'fh>,
     ) -> Self {
         let builtin_fields = builtin.map(OutputType::attrs).unwrap_or_default();
         let mut attrs_fields = SmallMap::with_capacity(
@@ -96,26 +97,21 @@ impl<'v> CtxAttrSchema<'v> {
         // don't have nondeterminism concerns.
         static NEXT_ID: AtomicU64 = AtomicU64::new(0);
         let id = NEXT_ID.fetch_add(3, Ordering::Relaxed);
+        let alloc_record = |name, fields, type_id| {
+            edge.rebrand(
+                FrozenValueTyped::from_typed(heap.alloc_simple_typed(FrozenRecordType::new(
+                    name,
+                    fields,
+                    TypeInstanceId::from_identity(GnCtxDomain, &type_id),
+                )))
+                .unwrap(),
+            )
+        };
         Self {
             attrs,
-            attr: FrozenValueTyped::new(heap.alloc_simple(FrozenRecordType::new(
-                "rule_attr",
-                attrs_fields,
-                TypeInstanceId::from_identity(GnCtxDomain, &id),
-            )))
-            .unwrap(),
-            files: FrozenValueTyped::new(heap.alloc_simple(FrozenRecordType::new(
-                "rule_files",
-                files_fields,
-                TypeInstanceId::from_identity(GnCtxDomain, &(id + 1)),
-            )))
-            .unwrap(),
-            file: FrozenValueTyped::new(heap.alloc_simple(FrozenRecordType::new(
-                "rule_file",
-                file_fields,
-                TypeInstanceId::from_identity(GnCtxDomain, &(id + 2)),
-            )))
-            .unwrap(),
+            attr: alloc_record("rule_attr", attrs_fields, id),
+            files: alloc_record("rule_files", files_fields, id + 1),
+            file: alloc_record("rule_file", file_fields, id + 2),
         }
     }
 
@@ -168,7 +164,7 @@ impl<'v> CtxAttrSchema<'v> {
         })
     }
 
-    pub fn attrs(&self) -> &SmallMap<String, AttrSchema> {
+    pub fn attrs(&self) -> &SmallMap<String, AttrSchema<'v>> {
         &self.attrs
     }
 }
@@ -200,7 +196,7 @@ mod tests {
     #[starlark_module]
     fn register_ctx_test_globals(builder: &mut GlobalsBuilder) {
         fn to_attrs<'v>(
-            schema: SmallMap<String, &'v AttrSchema>,
+            schema: SmallMap<String, &'v AttrSchema<'v>>,
             values: UnpackList<Value<'v>>,
             eval: &mut Evaluator<'v, '_, '_>,
         ) -> starlark::Result<Value<'v>> {
@@ -219,12 +215,12 @@ mod tests {
                 .collect::<Result<_, _>>()?;
 
             let schema = eval.frozen_heap(|heap, edge| {
-                let schema = CtxAttrSchema::new(
+                CtxAttrSchema::new(
                     schema.into_iter().map(|(k, v)| (k, (*v).clone())).collect(),
                     None,
                     &heap,
-                );
-                edge.rebrand(schema)
+                    edge,
+                )
             });
             let deps = fields
                 .iter()

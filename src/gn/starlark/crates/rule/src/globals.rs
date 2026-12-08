@@ -80,7 +80,7 @@ macro_rules! register_rule_globals {
                     starlark::values::ValueTyped<'v, $crate::Rule<'v, $ctx_type>>,
                 >,
                 #[starlark(require = named)] attrs: Option<
-                    starlark::collections::SmallMap<&str, &attr::AttrSchema>,
+                    starlark::collections::SmallMap<&str, &'v attr::AttrSchema<'v>>,
                 >,
                 #[starlark(require = named)] provides: Option<
                     starlark::values::list::UnpackList<

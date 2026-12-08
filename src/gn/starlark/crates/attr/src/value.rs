@@ -6,7 +6,7 @@ use allocative::Allocative;
 use providers::ProviderType;
 use starlark::{
     collections::{SmallMap, SmallSet},
-    values::{Heap, Value, dict::Dict},
+    values::{Heap, Value, ValueTyped, dict::Dict},
 };
 use types::{File, TargetRef};
 
@@ -31,7 +31,7 @@ impl Attr {
     /// `deps` in traversal order.
     pub(crate) fn to_value_from<'v, T: TargetRef>(
         &self,
-        schema: &AttrSchema,
+        schema: &AttrSchema<'_>,
         deps: &mut impl Iterator<Item = T>,
         heap: &Heap<'v>,
     ) -> starlark::Result<AttrValue<'v>> {
@@ -73,7 +73,7 @@ impl Attr {
 
     fn resolve_and_collect<'v, T: TargetRef>(
         &self,
-        schema: &AttrSchema,
+        schema: &AttrSchema<'_>,
         deps: &mut impl Iterator<Item = T>,
         heap: &Heap<'v>,
         files: &mut SmallSet<File>,
@@ -156,7 +156,7 @@ impl Attr {
     /// * If it's a file, returns itself and collects the file to files.
     fn resolve_label_or_file<'v, T: TargetRef>(
         lf: &crate::LabelOrFile,
-        schema: &AttrSchema,
+        schema: &AttrSchema<'_>,
         deps: &mut impl Iterator<Item = T>,
         heap: &Heap<'v>,
         files: &mut SmallSet<File>,
@@ -193,7 +193,10 @@ impl Attr {
     }
 }
 
-fn verify_providers(dep: &impl TargetRef, required: &[Vec<ProviderType>]) -> starlark::Result<()> {
+fn verify_providers<'v>(
+    dep: &impl TargetRef,
+    required: &[Vec<ValueTyped<'v, ProviderType>>],
+) -> starlark::Result<()> {
     if required.is_empty()
         || required
             .iter()
@@ -207,7 +210,7 @@ fn verify_providers(dep: &impl TargetRef, required: &[Vec<ProviderType>]) -> sta
             let mut names: Vec<_> = group
                 .iter()
                 .filter(|p| !dep.has_provider(p.id()))
-                .map(|p| format!("'{p}'"))
+                .map(|p| format!("'{}'", p.as_ref()))
                 .collect();
             if names.len() == 1 {
                 names.pop().unwrap()
@@ -244,7 +247,7 @@ mod tests {
     impl Attr {
         fn to_value<'v, T: TargetRef>(
             &self,
-            schema: &AttrSchema,
+            schema: &AttrSchema<'_>,
             deps: impl IntoIterator<Item = T>,
             heap: &Heap<'v>,
         ) -> starlark::Result<AttrValue<'v>> {

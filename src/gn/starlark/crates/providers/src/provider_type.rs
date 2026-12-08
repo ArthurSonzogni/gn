@@ -11,7 +11,7 @@ use std::{
 use allocative::Allocative;
 use starlark::{
     any::ProvidesStaticType,
-    collections::SmallMap,
+    collections::{SmallMap, StarlarkHasher},
     eval::{Arguments, Evaluator, ParametersSpec, ParametersSpecParam},
     starlark_simple_value,
     values::{
@@ -105,6 +105,16 @@ impl<'v> StarlarkValue<'v> for ProviderType {
                 values,
             }))
         })
+    }
+
+    fn equals(&self, other: Value<'v>) -> starlark::Result<bool> {
+        Ok(Self::from_value(other).is_some_and(|o| o == self))
+    }
+
+    fn write_hash(&self, hasher: &mut StarlarkHasher) -> starlark::Result<()> {
+        use std::hash::Hash as _;
+        self.id.hash(hasher);
+        Ok(())
     }
 
     fn export_as(&self, name: &str, _eval: &mut Evaluator<'v, '_, '_>) -> starlark::Result<()> {
@@ -291,6 +301,33 @@ p = provider(fields=['a'])
         a.fail(
             "x = [provider(fields=['a'])]; x",
             "The result of provider() must be assigned to a variable",
+        );
+    }
+
+    #[test]
+    fn test_provider_type_equals_and_hash() {
+        let mut a = new_assert();
+        a.module(
+            "p.scl",
+            "MyInfo = provider(fields = ['a'])\nOtherInfo = provider(fields = ['a'])",
+        );
+        a.pass(
+            r#"
+load("p.scl", "MyInfo", "OtherInfo")
+alias = MyInfo
+assert_eq(MyInfo, MyInfo)
+assert_eq(alias, MyInfo)
+assert_ne(MyInfo, OtherInfo)
+assert_eq({MyInfo: "ok"}[alias], "ok")
+assert_eq({MyInfo(a = 1): "ok"}[MyInfo(a = 1)], "ok")
+"#,
+        );
+        a.fail(
+            r#"
+load("p.scl", "MyInfo")
+{MyInfo(a = []): "bad"}
+"#,
+            "Value of type `list` is not hashable",
         );
     }
 }

@@ -10,14 +10,18 @@ use providers::ProviderType;
 use starlark::{
     environment::{Methods, MethodsBuilder},
     eval::Evaluator,
-    values::{ProvidesStaticType, StarlarkValue, Value, list::UnpackList, none::NoneOr},
+    values::{
+        ProvidesStaticType, StarlarkValue, Value, ValueTyped, list::UnpackList, none::NoneOr,
+    },
 };
 use starlark_derive::{NoSerialize, starlark_module, starlark_value};
 
 use crate::{AttrKind, allow_files::AllowFiles, cfg::AttrCfg};
 
-pub(crate) type ProvidersArg<'v> =
-    Either<UnpackList<UnpackList<&'v ProviderType>>, UnpackList<&'v ProviderType>>;
+pub(crate) type ProvidersArg<'v> = Either<
+    UnpackList<UnpackList<ValueTyped<'v, ProviderType>>>,
+    UnpackList<ValueTyped<'v, ProviderType>>,
+>;
 
 /// The type that all parameters of attr.* get converted to.
 /// Mostly used because rust doesn't have default parameters,
