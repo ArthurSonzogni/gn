@@ -48,7 +48,8 @@ pub fn run<C: EvalContextAttrExt + crate::CtxMethods>(
     create_context: impl FnOnce(&<C::Session as Session>::TargetRef) -> C,
 ) -> starlark::Result<OwnedFrozen<ValueTyped<'static, EvaluatedTarget<'static>>>>
 where
-    <C::Session as Session>::TargetRef: TargetAttrExt<Rule = Rule<'static, C>>,
+    <C::Session as Session>::TargetRef:
+        TargetAttrExt<Rule = Rule<'static, C>> + providers::TargetRef,
 {
     let rule = target.rule();
     let rule_context = create_context(target);
@@ -97,7 +98,7 @@ where
 
         let providers = Providers::unpack_value_err(res)?;
         for provider in &rule.provides {
-            if !providers.contains_id(provider.id()) {
+            if !providers.contains(provider) {
                 return Err(crate::Error::MissingProvider {
                     rule: rule.name().to_string(),
                     target: target.label().to_owned(),

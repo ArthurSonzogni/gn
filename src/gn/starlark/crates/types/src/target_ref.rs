@@ -4,7 +4,7 @@
 
 use starlark::values::{AllocValue, Heap, StarlarkValue, Value};
 
-use crate::{File, LabelRef, OutputType, ProviderId};
+use crate::{File, LabelRef, OutputType};
 
 /// Unfortunately while we could specify that Eq and Hash are implemented, there
 /// is no way to delegate starlark's equality and hash function to it
@@ -18,6 +18,8 @@ pub trait IPromiseToImplementStarlarkEqAndHash {}
 pub trait TargetRef:
     for<'v> StarlarkValue<'v> + for<'v> AllocValue<'v> + Clone + IPromiseToImplementStarlarkEqAndHash
 {
+    type ProviderType<'v>;
+
     /// Returns the label of the target.
     fn label(&self) -> LabelRef<'_>;
     /// Returns the toolchain the label was defined in.
@@ -40,5 +42,5 @@ pub trait TargetRef:
     fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>>;
 
     /// Returns `true` if this target provides the given provider type.
-    fn has_provider(&self, id: ProviderId) -> bool;
+    fn has_provider(&self, id: &Self::ProviderType<'_>) -> bool;
 }

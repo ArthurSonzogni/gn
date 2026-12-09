@@ -117,7 +117,7 @@ impl<'v> CtxAttrSchema<'v> {
 
     /// Constructs the record values for `ctx.attr`, `ctx.file`, and `ctx.files`
     /// from the resolved attribute values.
-    pub fn create_ctx_fields<T: types::TargetRef>(
+    pub fn create_ctx_fields<T: providers::TargetRef>(
         &self,
         fields: &[Attr],
         mut deps: impl Iterator<Item = T>,

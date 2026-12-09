@@ -140,6 +140,11 @@ impl<'v> ProviderType<'v> {
         self.id
     }
 
+    /// Returns whether this provider is the built-in `DefaultInfo` provider.
+    pub fn is_defaultinfo(&self) -> bool {
+        self.id == crate::builtins::DEFAULT_INFO_ID
+    }
+
     /// Creates a new provider type with the provided fields and optional custom
     /// initializer. This provider is not yet configured, and is unusable until
     /// `export_as` is called.

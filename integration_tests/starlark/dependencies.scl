@@ -8,6 +8,10 @@ def _dependencies_impl(ctx):
     str(dep.label) for dep in ctx.attr.deps
   ]))
 
+  # All targets should have DefaultInfo
+  for dep in ctx.attr.deps:
+    dep[DefaultInfo]
+
   return [DefaultInfo(files = depset(
     direct = [out],
     transitive = [dep[DefaultInfo].files for dep in ctx.attr.deps],
@@ -16,6 +20,14 @@ def _dependencies_impl(ctx):
 dependencies = rule(
   implementation = _dependencies_impl,
   attrs = {
-    "deps": attr.label_list(allow_files = True)
+    # All targets should have DefaultInfo
+    "deps": attr.label_list(allow_files = True, providers = [DefaultInfo])
   }
+)
+
+def _empty_impl(ctx):
+  return []
+
+empty_rule = rule(
+  implementation = _empty_impl,
 )

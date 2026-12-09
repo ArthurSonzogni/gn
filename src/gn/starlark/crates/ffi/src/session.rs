@@ -117,6 +117,10 @@ impl Session {
         self.builtin_rules[output_type as usize]
     }
 
+    pub(crate) fn builtin_providers(&self) -> &BuiltinProviders {
+        &self.builtin_providers
+    }
+
     pub(crate) fn record_mnemonics<'v>(&self, actions: &[rule::action::Action<'v>]) {
         if actions.is_empty() {
             return;

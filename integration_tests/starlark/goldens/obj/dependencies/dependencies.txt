@@ -1,4 +1,5 @@
 //:config
+//:empty
 //:filegroup
 //:non_starlark
 //:pool

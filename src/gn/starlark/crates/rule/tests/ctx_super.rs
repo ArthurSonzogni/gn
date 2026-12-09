@@ -44,8 +44,7 @@ child_rule(
             assert_eq!(
                 evaluated
                     .providers
-                    .get(&**evaluated, *parent_info)
-                    .unwrap()
+                    .get(providers::ProviderType::from_value(*parent_info).unwrap())
                     .unwrap()
                     .to_repr(),
                 r#"ParentInfo(parent = "parent_val")"#
@@ -55,8 +54,7 @@ child_rule(
             assert_eq!(
                 evaluated
                     .providers
-                    .get(&**evaluated, *child_info)
-                    .unwrap()
+                    .get(providers::ProviderType::from_value(*child_info).unwrap())
                     .unwrap()
                     .to_repr(),
                 r#"ChildInfo(child = "child_val")"#

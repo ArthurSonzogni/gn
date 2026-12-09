@@ -9,7 +9,7 @@ use starlark::{
     collections::SmallMap,
     typing::Ty,
     values::{
-        ProvidesStaticType, StarlarkValue, Trace, UnpackValue, Value, dict::DictRef, list::ListRef,
+        ProvidesStaticType, Trace, UnpackValue, Value, dict::DictRef, list::ListRef,
         structs::StructRef, type_repr::StarlarkTypeRepr,
     },
 };
@@ -53,33 +53,16 @@ pub struct Providers<'v> {
 }
 
 impl<'v> Providers<'v> {
-    /// Looks up a provider instance by provider type value.
-    pub fn get<'a>(
-        &self,
-        source: &impl StarlarkValue<'a>,
-        key: Value<'_>,
-    ) -> starlark::Result<Option<Value<'v>>> {
-        let Some(key) = crate::ProviderType::from_value(key).map(|p| p.id) else {
-            return starlark::values::ValueError::unsupported_with(source, "[]", key);
-        };
-        Ok(self.providers.get(&key).copied())
+    /// Looks up a provider instance by provider type.
+    pub fn get(&self, key: &crate::ProviderType) -> Option<Value<'v>> {
+        self.providers.get(&key.id).copied()
     }
 
-    /// Returns whether a provider instance exists for the given provider type value.
-    pub fn contains<'a>(
-        &self,
-        source: &impl StarlarkValue<'a>,
-        key: Value<'_>,
-    ) -> starlark::Result<bool> {
-        let Some(key) = crate::ProviderType::from_value(key).map(|p| p.id) else {
-            return starlark::values::ValueError::unsupported_with(source, "in", key);
-        };
-        Ok(self.providers.contains_key(&key))
-    }
-
-    /// Returns whether a provider instance exists for the given [`ProviderId`].
-    pub fn contains_id(&self, id: ProviderId) -> bool {
-        self.providers.contains_key(&id)
+    /// Returns whether a provider instance exists for the given provider type.
+    pub fn contains(&self, key: &crate::ProviderType) -> bool {
+        // Although the first lookup is more expensive, the second one should almost never be done,
+        // since you never check `DefaultInfo in target` (since you know it to be true).
+        self.providers.contains_key(&key.id) || key.is_defaultinfo()
     }
 }
 

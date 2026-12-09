@@ -3,12 +3,12 @@
 // found in the LICENSE file.
 
 use allocative::Allocative;
-use providers::ProviderType;
+use providers::{ProviderType, TargetRef};
 use starlark::{
     collections::{SmallMap, SmallSet},
     values::{Heap, Value, ValueTyped, dict::Dict},
 };
-use types::{File, TargetRef};
+use types::File;
 
 use crate::{Attr, schema::AttrSchema};
 
@@ -200,7 +200,7 @@ fn verify_providers<'v>(
     if required.is_empty()
         || required
             .iter()
-            .any(|group| group.iter().all(|p| dep.has_provider(p.id())))
+            .any(|group| group.iter().all(|p| dep.has_provider(p.as_ref())))
     {
         return Ok(());
     }
@@ -209,7 +209,7 @@ fn verify_providers<'v>(
         .map(|group| {
             let mut names: Vec<_> = group
                 .iter()
-                .filter(|p| !dep.has_provider(p.id()))
+                .filter(|p| !dep.has_provider(p.as_ref()))
                 .map(|p| format!("'{}'", p.as_ref()))
                 .collect();
             if names.len() == 1 {
@@ -235,7 +235,7 @@ mod tests {
         values::{UnpackValue as _, list::UnpackList},
     };
     use testutils::{FakeSession, FakeTarget, FakeTargetRef};
-    use types::PackageRef;
+    use types::{PackageRef, TargetRef as _};
 
     use super::*;
     use crate::{

@@ -18,3 +18,8 @@ pub use provider_instance::ProviderInstance;
 pub use provider_type::ProviderType;
 pub use providers::Providers;
 pub use types::ProviderId;
+
+/// A [`types::TargetRef`] whose `ProviderType` is [`ProviderType`].
+pub trait TargetRef: for<'v> types::TargetRef<ProviderType<'v> = ProviderType<'v>> {}
+
+impl<T: for<'v> types::TargetRef<ProviderType<'v> = ProviderType<'v>>> TargetRef for T {}

@@ -3,7 +3,7 @@
 # found in the LICENSE file.
 
 load(":actions.scl", "action_rules")
-load(":dependencies.scl", "dependencies")
+load(":dependencies.scl", "dependencies", "empty_rule")
 load(":filegroup.scl", "filegroup", "filegroups")
 load(":inputs.scl", "custom_shared_library")
 
@@ -37,9 +37,13 @@ custom_shared_library("custom_shared") {
 action_rules("actions") {
 }
 
+empty_rule("empty") {
+}
+
 dependencies("dependencies") {
   deps = [
     ":config",
+    ":empty",
     ":filegroup",
     ":non_starlark",
     ":pool",

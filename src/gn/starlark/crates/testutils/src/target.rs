@@ -153,6 +153,7 @@ impl Deref for FakeTargetRef {
 }
 
 impl TargetRef for FakeTargetRef {
+    type ProviderType<'v> = providers::ProviderType<'v>;
     type Rule = rule::Rule<'static, FakeEvalContext>;
 
     fn label(&self) -> LabelRef<'_> {
@@ -189,11 +190,11 @@ impl TargetRef for FakeTargetRef {
             .unwrap_or_default()
     }
 
-    fn has_provider(&self, id: types::ProviderId) -> bool {
+    fn has_provider(&self, id: &providers::ProviderType<'_>) -> bool {
         self.get()
             .evaluated
             .get()
-            .is_some_and(|evaluated| evaluated.by_ref(|e| e.providers.contains_id(id)))
+            .is_some_and(|evaluated| evaluated.by_ref(|e| e.providers.contains(id)))
     }
 }
 
