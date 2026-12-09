@@ -4,7 +4,7 @@ cflags = -static
 target_out_dir = obj
 target_output_name = liboverride_template
 
-build obj/liboverride_template.override_template.o: cxx ../override_template.cc
+build obj/liboverride_template.override_template.o: cxx ../override_template.cc | ../first.txt
   source_file_part = override_template.cc
   source_name_part = override_template
 

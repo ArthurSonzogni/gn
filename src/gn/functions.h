@@ -6,11 +6,13 @@
 #define TOOLS_GN_FUNCTIONS_H_
 
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
-class Err;
+#include "gn/err.h"
+
 class BlockNode;
 class FunctionCallNode;
 class Label;
@@ -561,6 +563,15 @@ void FillNeedsBlockError(const FunctionCallNode* function, Err* err);
 bool EnsureSingleStringArg(const FunctionCallNode* function,
                            const std::vector<Value>& args,
                            Err* err);
+
+// Looks up `name` in `scope` and, if it is a Starlark value, invokes it with
+// `args` and `block` and returns the result. Returns `std::nullopt` if `name`
+// does not resolve to a Starlark value.
+Result<std::optional<Value>> RunStarlarkValue(Scope& scope,
+                                              const FunctionCallNode& function,
+                                              std::string_view name,
+                                              const std::vector<Value>& args,
+                                              const BlockNode* block);
 
 // Returns the name of the toolchain for the given scope.
 const Label& ToolchainLabelForScope(const Scope* scope);

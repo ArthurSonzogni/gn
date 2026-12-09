@@ -11,10 +11,6 @@ template("static_library") {
     forward_variables_from(invoker, "*")
     cflags = [ "-static" ]
     template_flag = true
-    not_needed([
-                 "set_defaults_flag",
-                 "template_flag",
-               ])
   }
 }
 

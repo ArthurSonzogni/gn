@@ -8,6 +8,7 @@
 
 #include <cctype>
 #include <memory>
+#include <optional>
 #include <utility>
 
 #include "base/environment.h"
@@ -163,6 +164,42 @@ bool EnsureSingleStringArg(const FunctionCallNode* function,
     return false;
   }
   return args[0].VerifyTypeIs(Value::STRING, err);
+}
+
+Result<std::optional<Value>> RunStarlarkValue(Scope& scope,
+                                              const FunctionCallNode& function,
+                                              std::string_view name,
+                                              const std::vector<Value>& args,
+                                              const BlockNode* block) {
+  // If we see a non-starlark value, we don't use it.
+  const Value* val = scope.GetValue(name, /*counts_as_used=*/false);
+  if (!val || val->type() != Value::STARLARK_VALUE)
+    return std::optional<Value>(std::nullopt);
+  scope.GetValue(name, /*counts_as_used=*/true);
+
+  Err err;
+  Scope block_scope(&scope);
+  if (block) {
+    NonNestableBlock non_nestable(&scope, &function, "macro invocation");
+    if (!non_nestable.Enter(&err))
+      return err;
+
+    block->Execute(&block_scope, &err);
+    if (err.has_error())
+      return err;
+  }
+
+  Value result;
+  val->starlark_value().invoke(
+      scope.settings()->build_settings()->starlark_session(), args, block_scope,
+      result, scope, ParseNodePtr{&function}, err);
+
+  if (err.has_error()) {
+    err.AppendSubErr(
+        Err(&function, "whence '" + std::string(name) + "' was called."));
+    return err;
+  }
+  return std::optional<Value>(std::move(result));
 }
 
 const Label& ToolchainLabelForScope(const Scope* scope) {
@@ -1654,45 +1691,24 @@ Value RunFunction(Scope* scope,
                          block, err);
   }
 
-  // No template matching this, check for a built-in function.
+  // Check if the function name matches a loaded Starlark callable.
+  if (const Value* val = scope->GetValue(name.value(), false);
+      val && val->type() == Value::STARLARK_VALUE) {
+    Value args = args_list->Execute(scope, err);
+    if (err->has_error())
+      return Value();
+    ASSIGN_OR_RETURN_PTR(std::optional<Value> result, err,
+                         RunStarlarkValue(*scope, *function, name.value(),
+                                          args.list_value(), block));
+    if (result)
+      return *result;
+  }
+
+  // No template or Starlark value matching this, check for a built-in function.
   const FunctionInfoMap& function_map = GetFunctions();
   FunctionInfoMap::const_iterator found_function =
       function_map.find(name.value());
   if (found_function == function_map.end()) {
-    // Check if the function name matches a loaded Starlark macro.
-    const Value* val = scope->GetValue(name.value(), true);
-    if (val && val->type() == Value::STARLARK_VALUE) {
-      Value args = args_list->Execute(scope, err);
-      if (err->has_error())
-        return Value();
-
-      std::unique_ptr<Scope> block_scope;
-      if (block) {
-        NonNestableBlock non_nestable(scope, function, "macro invocation");
-        if (!non_nestable.Enter(err))
-          return Value();
-
-        block_scope = std::make_unique<Scope>(scope);
-        block->Execute(block_scope.get(), err);
-        if (err->has_error())
-          return Value();
-      } else {
-        block_scope = std::make_unique<Scope>(scope);
-      }
-
-      Value result;
-      val->starlark_value().invoke(
-          scope->settings()->build_settings()->starlark_session(),
-          args.list_value(), *block_scope, result, *scope,
-          ParseNodePtr{function}, *err);
-
-      if (err->has_error()) {
-        err->AppendSubErr(Err(function, "whence '" + std::string(name.value()) +
-                                            "' was called."));
-        return Value();
-      }
-      return result;
-    }
     *err = Err(name, "Unknown function.");
     return Value();
   }

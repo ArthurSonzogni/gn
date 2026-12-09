@@ -36,10 +36,12 @@ custom_shared_library("custom_shared") {
 
 static_library("override_template") {
   sources = [ "override_template.cc" ]
+  input_flag = "first.txt"
 }
 
 executable("override_nontemplate") {
   sources = [ "override_nontemplate.cc" ]
+  input_flag = "second.txt"
 }
 
 action_rules("actions") {

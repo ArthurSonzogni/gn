@@ -7,7 +7,9 @@
 //:filegroups
 //:multiple
 //:non_starlark
-//:override_nontemplate
-//:override_template
+//:override_nontemplate:
+  GnInputsInfo(files = {"*.o": depset([File("../second.txt")])})
+//:override_template:
+  GnInputsInfo(files = {"*.o": depset([File("../first.txt")])})
 //:pool
 //:first.txt

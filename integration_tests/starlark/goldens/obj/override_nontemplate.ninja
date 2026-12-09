@@ -4,7 +4,7 @@ cflags =
 target_out_dir = obj
 target_output_name = override_nontemplate
 
-build obj/override_nontemplate.override_nontemplate.o: cxx ../override_nontemplate.cc
+build obj/override_nontemplate.override_nontemplate.o: cxx ../override_nontemplate.cc | ../second.txt
   source_file_part = override_nontemplate.cc
   source_name_part = override_nontemplate
 

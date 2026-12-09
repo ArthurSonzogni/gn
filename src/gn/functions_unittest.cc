@@ -771,6 +771,7 @@ my_rule_extension = rule(
 )
 
 hello = "hello"
+my_depset = depset()
 
 def sum(a, b, c):
   return a + b + c
@@ -917,7 +918,7 @@ sum_wrapper(1, 2, 3) {
       fail_input.parsed()->Execute(setup.scope(), &err);
       ASSERT_TRUE(err.has_error());
       EXPECT_EQ(
-          "ERROR at //:rules.scl:30:10: Found `d` extra named parameter(s) for "
+          "ERROR at //:rules.scl:31:10: Found `d` extra named parameter(s) for "
           "call to //:rules.scl.sum\n"
           "  return sum(*args, **kwargs)\n"
           "         ^-------------------\n"
@@ -949,6 +950,58 @@ sum(1, 2) {
           "See //test:3:1: The enclosing block.\n"
           "sum(1, 2) {\n"
           "^----------\n",
+          err.to_string());
+    }
+
+    // Verify that a non-Starlark variable with the same name as a built-in
+    // function is not marked as used when calling the built-in function.
+    {
+      TestParseInput unused_input(R"gn(
+action = "foo"
+action("t") {
+  script = "a.py"
+  outputs = [ "$target_gen_dir/a.out" ]
+}
+)gn");
+      ASSERT_SUCCESS(unused_input);
+      Err err;
+      Scope scope(setup.scope());
+      unused_input.parsed()->Execute(&scope, &err);
+      ASSERT_SUCCESS(err);
+      scope.CheckForUnusedVars(&err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ("Assignment had no effect.", err.message());
+    }
+
+    // Verify that a Starlark callable overrides a built-in function.
+    {
+      TestParseInput override_input(R"gn(
+load("//:rules.scl", "sum")
+action = sum
+assert(action(1, 2, 3) == 6)
+)gn");
+      ASSERT_SUCCESS(override_input);
+      Err err;
+      Scope scope(setup.scope());
+      override_input.parsed()->Execute(&scope, &err);
+      ASSERT_SUCCESS(err);
+    }
+
+    // Verify failure when calling a non-callable Starlark value.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_depset")
+my_depset()
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR Operation `call()` not supported on type `depset`\n"
+          "See //test:3:1: whence 'my_depset' was called.\n"
+          "my_depset()\n"
+          "^--------\n",
           err.to_string());
     }
   }
