@@ -1,0 +1,14 @@
+defines =
+include_dirs =
+cflags = -static
+target_out_dir = obj
+target_output_name = liboverride_template
+
+build obj/liboverride_template.override_template.o: cxx ../override_template.cc
+  source_file_part = override_template.cc
+  source_name_part = override_template
+
+build obj/liboverride_template.a: alink obj/liboverride_template.override_template.o
+  arflags =
+  output_extension = .a
+  output_dir =

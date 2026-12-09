@@ -1,0 +1,17 @@
+defines =
+include_dirs =
+cflags =
+target_out_dir = obj
+target_output_name = override_nontemplate
+
+build obj/override_nontemplate.override_nontemplate.o: cxx ../override_nontemplate.cc
+  source_file_part = override_nontemplate.cc
+  source_name_part = override_nontemplate
+
+build override_nontemplate: link obj/override_nontemplate.override_nontemplate.o
+  ldflags =
+  libs =
+  frameworks =
+  swiftmodules =
+  output_extension =
+  output_dir = .

@@ -34,6 +34,14 @@ custom_shared_library("custom_shared") {
   link_input = "second.txt"
 }
 
+static_library("override_template") {
+  sources = [ "override_template.cc" ]
+}
+
+executable("override_nontemplate") {
+  sources = [ "override_nontemplate.cc" ]
+}
+
 action_rules("actions") {
 }
 
@@ -42,10 +50,16 @@ empty_rule("empty") {
 
 dependencies("dependencies") {
   deps = [
+    ":actions",
     ":config",
+    ":custom_shared",
     ":empty",
     ":filegroup",
+    ":filegroups",
+    ":multiple",
     ":non_starlark",
+    ":override_nontemplate",
+    ":override_template",
     ":pool",
     "first.txt",
   ]

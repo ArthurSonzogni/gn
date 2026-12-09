@@ -1,6 +1,13 @@
+//:actions
 //:config
+//:custom_shared:
+  GnInputsInfo(files = {"*.o": depset([File("../first.txt")]), "*.so": depset([File("../second.txt")])})
 //:empty
 //:filegroup
+//:filegroups
+//:multiple
 //:non_starlark
+//:override_nontemplate
+//:override_template
 //:pool
 //:first.txt

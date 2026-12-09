@@ -3,3 +3,27 @@
 # found in the LICENSE file.
 
 set_default_toolchain("//build/toolchain:gcc")
+
+load("//:override.scl", "static_library", "executable")
+
+template("static_library") {
+  target("static_library", target_name) {
+    forward_variables_from(invoker, "*")
+    cflags = [ "-static" ]
+    template_flag = true
+    not_needed([
+                 "set_defaults_flag",
+                 "template_flag",
+               ])
+  }
+}
+
+# Note: set_defaults does *not* work for executable here, since it is neither
+# a template nor a builtin target type.
+# To do something equivalent for executable, you would simply write:
+# def executable(*args, **kwargs):
+#   kwargs.setdefault("set_defaults_flag", True)
+#   real_executable(*args, **kwargs)
+set_defaults("static_library") {
+  set_defaults_flag = true
+}

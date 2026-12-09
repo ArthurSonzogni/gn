@@ -1,0 +1,35 @@
+# Copyright 2026 The Chromium Authors. All rights reserved.
+# Use of this source code is governed by a BSD-style license that can be
+# found in the LICENSE file.
+
+load("//builtins:providers.scl", "GnInputsInfo")
+load("//builtins:rules.scl", _executable = "executable", _static_library = "static_library")
+
+def _cc_impl(ctx):
+    providers = ctx.super()
+    providers.append(GnInputsInfo(files = {"*.o": depset([ctx.file.input_flag])}))
+    return providers
+
+def _static_library_impl(ctx):
+    if not ctx.attr.set_defaults_flag or not ctx.attr.template_flag:
+        fail("BUILDCONFIG defaults not being applied")
+    return _cc_impl(ctx)
+
+_cc_attrs = {
+    "input_flag": attr.label(allow_single_file = True, mandatory = True),
+}
+
+static_library = rule(
+    implementation = _static_library_impl,
+    parent = _static_library,
+    attrs = _cc_attrs | {
+        "set_defaults_flag": attr.bool(mandatory = True),
+        "template_flag": attr.bool(mandatory = True),
+    },
+)
+
+executable = rule(
+    implementation = _cc_impl,
+    parent = _executable,
+    attrs = _cc_attrs,
+)

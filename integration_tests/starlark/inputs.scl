@@ -10,7 +10,8 @@ def _custom_shared_library_impl(ctx):
   cflags.add("-DFOO=bar")
   ldflags = ctx.actions.args()
   ldflags.add("-Wl,-rpath=foo")
-  return [
+  providers = ctx.super()
+  providers.extend([
     GnInputsInfo(files = {
       "*.o": depset([ctx.file.compile_input]),
       "*.so": depset([ctx.file.link_input]),
@@ -19,7 +20,8 @@ def _custom_shared_library_impl(ctx):
       cflags = [cflags],
       ldflags = [ldflags],
     )),
-  ]
+  ])
+  return providers
 
 custom_shared_library = rule(
   implementation = _custom_shared_library_impl,
