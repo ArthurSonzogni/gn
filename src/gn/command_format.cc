@@ -151,13 +151,6 @@ class Printer {
     kSequenceStyleBracedBlockAlreadyOpen,
   };
 
-  struct Metrics {
-    Metrics() : first_length(-1), longest_length(-1), multiline(false) {}
-    int first_length;
-    int longest_length;
-    bool multiline;
-  };
-
   // Add to output.
   void Print(std::string_view str);
 
@@ -175,9 +168,6 @@ class Printer {
 
   // Remove trailing spaces from the current line.
   void Trim();
-
-  // Whether there's a blank separator line at the current position.
-  bool HaveBlankLine();
 
   // Shorten entries if possible. e.g. Shorten "//path/to/foo:foo" to
   // "/path/to/foo". Applies to 'visibility', 'deps', or ends in 'deps'.
@@ -336,7 +326,6 @@ void Printer::PrintTokensWrapped(const std::vector<Token>& comments) {
   struct Paragraph {
     std::vector<Token> tokens;
     bool should_reflow = false;
-    bool is_preformatted = false;
   };
   std::vector<Paragraph> paragraphs;
   Paragraph current_paragraph;
@@ -405,8 +394,6 @@ void Printer::PrintTokensWrapped(const std::vector<Token>& comments) {
       Paragraph p;
       p.tokens.push_back(c);
       p.should_reflow = false;
-      p.is_preformatted = in_preformatted_block || is_single_word ||
-                          is_indented || has_url || is_list || is_pragma;
       paragraphs.push_back(p);
     } else {
       if (margin() + trimmed.size() > format_width_) {
@@ -519,13 +506,6 @@ void Printer::Trim() {
   while (n > 0 && output_[n - 1] == ' ')
     --n;
   output_.resize(n);
-}
-
-bool Printer::HaveBlankLine() {
-  size_t n = output_.size();
-  while (n > 0 && output_[n - 1] == ' ')
-    --n;
-  return n > 2 && output_[n - 1] == '\n' && output_[n - 2] == '\n';
 }
 
 void Printer::ShortenIfApplicable(const BinaryOpNode* binop) {
@@ -695,8 +675,6 @@ void Printer::SortImports(std::vector<std::unique_ptr<PARSENODE>>& statements) {
       const PARSENODE* node = statements[i].get();
       int line_number =
           prev ? prev->GetRange().end().line_number() + 1 : start_line;
-      if (node->comments() && !node->comments()->before().empty())
-        line_number++;
       const_cast<FunctionCallNode*>(node->AsFunctionCall())
           ->SetNewLocation(line_number);
       prev = node;
@@ -790,8 +768,10 @@ bool Printer::ShouldAddBlankLineInBetween(const ParseNode* a,
 
   // If they're already separated by 1 or more lines, then we want to keep a
   // blank line.
-  // Always put a blank line before a block comment.
-  if ((b_range.begin().line_number() > a_end + 1) || b->AsBlockComment()) {
+  // Always put a blank line before a block comment or a node with leading
+  // comments.
+  if ((b_range.begin().line_number() > a_end + 1) || b->AsBlockComment() ||
+      (b->comments() && !b->comments()->before().empty())) {
     return true;
   }
 
@@ -1174,15 +1154,6 @@ void Printer::Sequence(SequenceStyle style,
     size_t i = 0;
     for (const auto& x : list) {
       Newline();
-      // If:
-      // - we're going to output some comments, and;
-      // - we haven't just started this multiline list, and;
-      // - there isn't already a blank line here;
-      // Then: insert one.
-      if (i != 0 && x->comments() && !x->comments()->before().empty() &&
-          !HaveBlankLine()) {
-        Newline();
-      }
       bool body_of_list = i < list.size() - 1 || style == kSequenceStyleList;
       bool want_comma =
           body_of_list && (style == kSequenceStyleList && !x->AsBlockComment());

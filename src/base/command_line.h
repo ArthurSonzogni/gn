@@ -224,10 +224,6 @@ class CommandLine {
   // If |include_program| is true, include |other|'s program as well.
   void AppendArguments(const CommandLine& other, bool include_program);
 
-  // Insert a command before the current command.
-  // Common for debuggers, like "gdb --args".
-  void PrependWrapper(const StringType& wrapper);
-
 #if defined(OS_WIN)
   // Initialize by parsing the given command line string.
   // The program name is assumed to be the first item in the string.

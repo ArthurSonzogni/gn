@@ -4,6 +4,7 @@
 
 #include "gn/resolved_target_data.h"
 
+#include "gn/compatibility_level.h"
 #include "gn/test_with_scope.h"
 #include "util/test/test.h"
 
@@ -577,6 +578,33 @@ TEST(ResolvedTargetDataTest, HardDepsStrictIncludes) {
   EXPECT_EQ(2u, exempted_hard_deps.size());
   EXPECT_TRUE(exempted_hard_deps.contains(&pub_action));
   EXPECT_TRUE(exempted_hard_deps.contains(&priv_action));
+}
+
+TEST(ResolvedTargetDataTest, HardDepsStrictIncludesLegacyCompatibilityLevel) {
+  TestWithScope setup;
+  setup.build_settings()->set_compatibility_level(
+      CompatibilityLevel::kCheckGeneratedPublicHeaders - 1);
+  Err err;
+
+  TestTarget pub_action(setup, "//foo:pub_action", Target::ACTION);
+  TestTarget priv_action(setup, "//foo:priv_action", Target::ACTION);
+
+  TestTarget strict(setup, "//foo:strict", Target::SOURCE_SET);
+  strict.set_check_includes_strict(true);
+  strict.public_deps().push_back(LabelTargetPair(&pub_action));
+  strict.private_deps().push_back(LabelTargetPair(&priv_action));
+
+  ASSERT_TRUE(pub_action.OnResolved(&err));
+  ASSERT_TRUE(priv_action.OnResolved(&err));
+  ASSERT_TRUE(strict.OnResolved(&err));
+
+  EXPECT_FALSE(ResolvedTargetData::OnlyForwardsPublicHardDeps(&strict));
+
+  ResolvedTargetData resolved;
+  const TargetSet& strict_hard_deps = resolved.GetHardDeps(&strict);
+  EXPECT_EQ(2u, strict_hard_deps.size());
+  EXPECT_TRUE(strict_hard_deps.contains(&pub_action));
+  EXPECT_TRUE(strict_hard_deps.contains(&priv_action));
 }
 
 TEST(ResolvedTargetDataTest, HardDepsRustLibrary) {

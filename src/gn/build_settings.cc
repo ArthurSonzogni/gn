@@ -36,7 +36,6 @@ BuildSettings::~BuildSettings() {
     rust::Box<Session>::from_raw(starlark_session_);
   }
 }
-
 void BuildSettings::SetRootTargetLabel(const Label& r) {
   root_target_label_ = r;
 }

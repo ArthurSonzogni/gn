@@ -16,6 +16,7 @@
 #include "base/files/file_path.h"
 #include "gn/args.h"
 #include "gn/check_includes_strict_exceptions.h"
+#include "gn/compatibility_level.h"
 #include "gn/label.h"
 #include "gn/label_pattern.h"
 #include "gn/scope.h"
@@ -36,6 +37,7 @@ class BuildSettings {
   BuildSettings();
   explicit BuildSettings(SourceDir build_dir);
   BuildSettings(const BuildSettings&) = delete;
+  BuildSettings& operator=(const BuildSettings&) = delete;
   ~BuildSettings();
 
   // Root target label.
@@ -197,6 +199,14 @@ class BuildSettings {
     experimental_collect_validations_metadata_ = value;
   }
 
+  // Returns whether a given compatibility level is supported.
+  bool SupportsCompatibilityLevel(CompatibilityLevel level) const {
+    return compatibility_level_ >= level;
+  }
+  void set_compatibility_level(CompatibilityLevel level) {
+    compatibility_level_ = level;
+  }
+
  private:
   Label root_target_label_;
   std::vector<LabelPattern> root_patterns_;
@@ -212,6 +222,7 @@ class BuildSettings {
   Version ninja_required_version_{1, 7, 2};
   bool no_stamp_files_ = true;
   bool experimental_collect_validations_metadata_ = false;
+  CompatibilityLevel compatibility_level_;
 
   SourceFile build_config_file_;
   SourceFile arg_file_template_path_;
@@ -229,8 +240,6 @@ class BuildSettings {
       allow_circular_includes_from_allowlist_;
 
   Session* starlark_session_ = nullptr;
-
-  BuildSettings& operator=(const BuildSettings&) = delete;
 };
 
 #endif  // TOOLS_GN_BUILD_SETTINGS_H_

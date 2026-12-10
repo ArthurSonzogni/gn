@@ -4,6 +4,7 @@
 
 #include "gn/resolved_target_data.h"
 
+#include "gn/compatibility_level.h"
 #include "gn/config_values_extractors.h"
 
 void ResolvedTargetData::ComputeLibInfo(TargetInfo* info) const {
@@ -88,20 +89,27 @@ bool ResolvedTargetData::OnlyForwardsPublicHardDeps(const Target* target) {
   // headers from its private deps, so its private hard deps must still be
   // forwarded to dependents. (Exemptions where `target` is only the `included`
   // target do not allow `target`'s public headers to include private deps.)
-  return !target->hard_dep() && ((target->check_includes_strict() &&
-                                  !target->settings()
-                                       ->build_settings()
-                                       ->check_includes_strict_exceptions()
-                                       .HasExceptionFrom(target->label())) ||
-                                 target->source_types_used().RustSourceUsed());
+  // Similarly, at compatibility levels prior to kCheckGeneratedPublicHeaders,
+  // generated public headers might be produced by private deps, so private hard
+  // deps must still be forwarded.
+  if (target->hard_dep())
+    return false;
+  if (target->source_types_used().RustSourceUsed())
+    return true;
+  const BuildSettings* build_settings = target->settings()->build_settings();
+  return target->check_includes_strict() &&
+         build_settings->SupportsCompatibilityLevel(
+             CompatibilityLevel::kCheckGeneratedPublicHeaders) &&
+         !build_settings->check_includes_strict_exceptions().HasExceptionFrom(
+             target->label());
 }
 
 // Keep in sync with NinjaTargetWriter::WriteHardDepsStampOrPhony().
 void ResolvedTargetData::ComputeHardDeps(TargetInfo* info) const {
   TargetSet all_hard_deps;
-  base::span<const Target*> deps = OnlyForwardsPublicHardDeps(info->target)
-                                       ? info->deps.public_deps()
-                                       : info->deps.linked_deps();
+  std::span<const Target* const> deps = OnlyForwardsPublicHardDeps(info->target)
+                                            ? info->deps.public_deps()
+                                            : info->deps.linked_deps();
   for (const Target* dep : deps) {
     // Direct hard dependencies
     if (info->target->hard_dep() || dep->hard_dep()) {
@@ -131,7 +139,7 @@ void ResolvedTargetData::ComputeInheritedLibs(TargetInfo* info) const {
 }
 
 void ResolvedTargetData::ComputeInheritedLibsFor(
-    base::span<const Target*> deps,
+    std::span<const Target* const> deps,
     bool is_public,
     TargetPublicPairListBuilder* inherited_libraries) const {
   for (const Target* dep : deps) {
@@ -216,7 +224,7 @@ void ResolvedTargetData::ComputeModuleDepsInformation(TargetInfo* info) const {
 }
 
 void ResolvedTargetData::ComputeModuleDepsInformationFor(
-    base::span<const Target*> deps,
+    std::span<const Target* const> deps,
     bool is_public,
     TargetPublicPairListBuilder* module_deps_information) const {
   for (const Target* dep : deps) {
@@ -248,7 +256,7 @@ void ResolvedTargetData::ComputeRustLibs(TargetInfo* info) const {
   info->has_rust_libs = true;
 }
 
-void ResolvedTargetData::ComputeRustLibsFor(base::span<const Target*> deps,
+void ResolvedTargetData::ComputeRustLibsFor(std::span<const Target* const> deps,
                                             bool is_public,
                                             RustLibsBuilder* rust_libs) const {
   for (const Target* dep : deps) {
@@ -334,7 +342,7 @@ void ResolvedTargetData::ComputeOrderOnlyDeps(TargetInfo* info) const {
   const Target* target = info->target;
 
   if (target->output_type() == Target::GROUP) {
-    auto add_deps = [&](base::span<const Target*> deps) {
+    auto add_deps = [&](std::span<const Target* const> deps) {
       for (const Target* dep : deps) {
         const TargetInfo* dep_info = GetTargetOrderOnlyDeps(dep);
         all_order_only_deps.Append(dep_info->order_only_deps);

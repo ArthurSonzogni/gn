@@ -603,7 +603,12 @@ def WriteGNNinja(path, platform, host, options, args_list):
       cflags.append('-Wno-restrict')
     # flags not supported by gcc/g++.
     else:
-      cflags.extend(['-Wrange-loop-analysis', '-Wextra-semi-stmt'])
+      cflags.extend([
+          '-Wextra-semi-stmt',
+          '-Wrange-loop-analysis',
+          '-Wunneeded-member-function',
+          '-Wunused-member-function',
+      ])
       # We use "extern C" to communicate with rust, not C. So it doesn't matter
       # if the return type is an invalid C type.
       cflags.append('-Wno-return-type-c-linkage')
@@ -736,7 +741,6 @@ def WriteGNNinja(path, platform, host, options, args_list):
               'src/base/strings/stringprintf.cc',
               'src/base/strings/utf_string_conversion_utils.cc',
               'src/base/strings/utf_string_conversions.cc',
-              'src/base/timer/elapsed_timer.cc',
               'src/base/value_iterators.cc',
               'src/base/values.cc',
           ]
@@ -788,6 +792,7 @@ def WriteGNNinja(path, platform, host, options, args_list):
               'src/gn/command_refs.cc',
               'src/gn/command_suggest.cc',
               'src/gn/commands.cc',
+              'src/gn/compatibility_level.cc',
               'src/gn/compile_commands_writer.cc',
               'src/gn/rust_project_writer.cc',
               'src/gn/config.cc',
@@ -826,6 +831,7 @@ def WriteGNNinja(path, platform, host, options, args_list):
               'src/gn/function_len.cc',
               'src/gn/function_path_exists.cc',
               'src/gn/function_process_file_template.cc',
+              'src/gn/function_range.cc',
               'src/gn/function_read_file.cc',
               'src/gn/function_rebase_path.cc',
               'src/gn/function_set_default_toolchain.cc',
@@ -929,7 +935,6 @@ def WriteGNNinja(path, platform, host, options, args_list):
               'src/util/atomic_write.cc',
               'src/util/exe_path.cc',
               'src/util/msg_loop.cc',
-              'src/util/semaphore.cc',
               'src/util/sys_info.cc',
               'src/util/ticks.cc',
               'src/util/worker_pool.cc',
@@ -963,6 +968,7 @@ def WriteGNNinja(path, platform, host, options, args_list):
         'src/gn/command_format_unittest.cc',
         'src/gn/command_suggest_unittest.cc',
         'src/gn/commands_unittest.cc',
+        'src/gn/compatibility_level_unittest.cc',
         'src/gn/compile_commands_writer_unittest.cc',
         'src/gn/config_unittest.cc',
         'src/gn/config_values_extractors_unittest.cc',
@@ -986,6 +992,7 @@ def WriteGNNinja(path, platform, host, options, args_list):
         'src/gn/function_len_unittest.cc',
         'src/gn/function_path_exists_unittest.cc',
         'src/gn/function_process_file_template_unittest.cc',
+        'src/gn/function_range_unittest.cc',
         'src/gn/function_rebase_path_unittest.cc',
         'src/gn/function_template_unittest.cc',
         'src/gn/function_toolchain_unittest.cc',

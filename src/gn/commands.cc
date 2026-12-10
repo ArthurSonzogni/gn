@@ -177,16 +177,9 @@ bool ApplyTestonlyFilter(std::vector<const Target*>* targets) {
 
   bool testonly = (testonly_mode == CommandSwitches::TESTONLY_TRUE);
 
-  // Filter into a copy of the vector, then replace the output.
-  std::vector<const Target*> result;
-  result.reserve(targets->size());
-
-  for (const Target* target : *targets) {
-    if (target->testonly() == testonly)
-      result.push_back(target);
-  }
-
-  *targets = std::move(result);
+  std::erase_if(*targets, [testonly](const Target* target) {
+    return target->testonly() != testonly;
+  });
   return true;
 }
 
@@ -202,26 +195,17 @@ bool ApplyTypeFilter(std::vector<const Target*>* targets) {
   if (targets->empty() || (types.empty() && exclude_types.empty()))
     return true;  // Nothing to filter out.
 
-  // Filter into a copy of the vector, then replace the output.
-  std::vector<const Target*> result;
-  result.reserve(targets->size());
-
-  for (const Target* target : *targets) {
+  std::erase_if(*targets, [&](const Target* target) {
     Target::OutputType target_type =
         target->output_type() == Target::ACTION_FOREACH ? Target::ACTION
                                                         : target->output_type();
     if (!types.empty() &&
         std::ranges::find(types, target_type) == types.end()) {
-      continue;
+      return true;
     }
-    if (!exclude_types.empty() &&
-        std::ranges::find(exclude_types, target_type) != exclude_types.end()) {
-      continue;
-    }
-    result.push_back(target);
-  }
-
-  *targets = std::move(result);
+    return !exclude_types.empty() &&
+           std::ranges::find(exclude_types, target_type) != exclude_types.end();
+  });
   return true;
 }
 
@@ -451,19 +435,6 @@ CommandSwitches CommandSwitches::Set(CommandSwitches new_switches) {
 bool CommandSwitches::InitFrom(const base::CommandLine& cmdline) {
   CommandSwitches result;
   result.initialized_ = true;
-  result.has_quiet_ = cmdline.HasSwitch("a");
-  result.has_force_ = cmdline.HasSwitch("force");
-  result.has_all_ = cmdline.HasSwitch("all");
-  result.has_blame_ = cmdline.HasSwitch("blame");
-  result.has_tree_ = cmdline.HasSwitch("tree");
-  result.has_format_json_ = cmdline.GetSwitchValueString("format") == "json";
-  result.has_default_toolchain_ =
-      cmdline.HasSwitch(switches::kDefaultToolchain);
-
-  result.has_check_generated_ = cmdline.HasSwitch("check-generated");
-  result.has_check_system_ = cmdline.HasSwitch("check-system");
-  result.has_public_ = cmdline.HasSwitch("public");
-  result.has_with_data_ = cmdline.HasSwitch("with-data");
 
   std::string_view target_print_switch = "as";
   if (cmdline.HasSwitch(target_print_switch)) {
@@ -553,9 +524,6 @@ bool CommandSwitches::InitFrom(const base::CommandLine& cmdline) {
     }
   }
 
-  result.meta_rebase_dir_ = cmdline.GetSwitchValueString("rebase");
-  result.meta_data_keys_ = cmdline.GetSwitchValueString("data");
-  result.meta_walk_keys_ = cmdline.GetSwitchValueString("walk");
   *this = result;
   return true;
 }

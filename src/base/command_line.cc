@@ -11,9 +11,7 @@
 
 #include "base/files/file_path.h"
 #include "base/logging.h"
-#include "base/stl_util.h"
 #include "base/strings/string_split.h"
-#include "base/strings/string_tokenizer.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "util/build_config.h"
@@ -309,7 +307,7 @@ void CommandLine::SetProgram(const FilePath& program) {
 
 bool CommandLine::HasSwitch(std::string_view switch_string) const {
   DCHECK_EQ(ToLowerASCII(switch_string), switch_string);
-  return ContainsKey(switches_, switch_string);
+  return switches_.contains(switch_string);
 }
 
 bool CommandLine::HasSwitch(const char switch_constant[]) const {
@@ -447,23 +445,6 @@ void CommandLine::AppendArguments(const CommandLine& other,
   if (include_program)
     SetProgram(other.GetProgram());
   AppendSwitchesAndArguments(this, other.argv(), parse_switches_);
-}
-
-void CommandLine::PrependWrapper(const CommandLine::StringType& wrapper) {
-  if (wrapper.empty())
-    return;
-  // Split the wrapper command based on whitespace (with quoting).
-  using CommandLineTokenizer =
-      StringTokenizerT<StringType, StringType::const_iterator>;
-  CommandLineTokenizer tokenizer(wrapper, FILE_PATH_LITERAL(" "));
-  tokenizer.set_quote_chars(FILE_PATH_LITERAL("'\""));
-  std::vector<StringType> wrapper_argv;
-  while (tokenizer.GetNext())
-    wrapper_argv.emplace_back(tokenizer.token());
-
-  // Prepend the wrapper and update the switches/arguments |begin_args_|.
-  argv_.insert(argv_.begin(), wrapper_argv.begin(), wrapper_argv.end());
-  begin_args_ += wrapper_argv.size();
 }
 
 #if defined(OS_WIN)

@@ -23,6 +23,7 @@
 #include "gn/check_includes_strict_exceptions.h"
 #include "gn/command_format.h"
 #include "gn/commands.h"
+#include "gn/compatibility_level.h"
 #include "gn/exec_process.h"
 #include "gn/filesystem_utils.h"
 #include "gn/input_file.h"
@@ -46,8 +47,9 @@
 #include "base/win/win_util.h"
 #endif
 
-const char kDotfile_Help[] =
-    R"(.gn file
+std::string GetDotfileHelp() {
+  return std::string(
+             R"(.gn file
 
   When gn starts, it will search the current directory and parent directories
   for a file called ".gn". This indicates the source root. You can override
@@ -290,6 +292,22 @@ Variables
       rules instead of stamp files whenever possible. This results in smaller
       Ninja build plans, but requires at least Ninja 1.11.
 
+  compatibility_level [optional]
+      An integer specifying the backwards-compatibility level for this project.
+      When GN introduces a backwards-incompatible change, it is gated behind a
+      new compatibility level so projects can opt out until their codebase is
+      updated.
+
+      If not explicitly set, GN implements the features of the latest
+      compatibility level (currently )") +
+         base::Int64ToString(CompatibilityLevel::kCurrent) +
+         R"(; minimum supported is )" +
+         base::Int64ToString(CompatibilityLevel::kMin) + R"().
+
+      To keep GN code simple, older compatibility levels are retired after
+      some time, usually after one month of their deprecation being announced
+      on the @gn-dev mailing list.
+
   experimental_collect_validations_metadata [optional]
       NOTE: This flag is experimental and will be removed in the future.
 
@@ -317,6 +335,7 @@ Example .gn file contents
     is_component_build = false
   }
 )";
+}
 
 namespace {
 
@@ -1082,6 +1101,13 @@ bool Setup::RunConfigFile(Err* err) {
 }
 
 bool Setup::FillOtherConfig(const base::CommandLine& cmdline, Err* err) {
+  // Set the compatibility level as early as possible in the code, so we can
+  // gate other things in the setup on the compatibility level if we choose to.
+  ASSIGN_OR_RETURN_PTR(CompatibilityLevel compatibility_level, err,
+                       CompatibilityLevel::Parse(dotfile_scope_.GetValue(
+                           "compatibility_level", true)));
+  build_settings_.set_compatibility_level(compatibility_level);
+
   SourceDir current_dir("//");
   Label root_target_label(current_dir, "");
   std::vector<LabelPattern> root_patterns;

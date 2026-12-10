@@ -64,6 +64,7 @@
     *   [print: Prints to the console.](#func_print)
     *   [print_stack_trace: Prints a stack trace.](#func_print_stack_trace)
     *   [process_file_template: Do template expansion over a list of files.](#func_process_file_template)
+    *   [range: Returns a list of integers from 0 to N - 1.](#func_range)
     *   [read_file: Read a file into a variable.](#func_read_file)
     *   [rebase_path: Rebase a file or directory to another location.](#func_rebase_path)
     *   [set_default_toolchain: Sets the default toolchain name.](#func_set_default_toolchain)
@@ -3530,6 +3531,25 @@
       "//out/Debug/foo.h"
       "//out/Debug/bar.cc"
       "//out/Debug/bar.h" ]
+```
+### <a name="func_range"></a>**range**: Returns a list of integers from 0 to N - 1.&nbsp;[Back to Top](#gn-reference)
+
+```
+  range(count)
+
+  Returns a list of integers [0, 1, ..., count - 1] for a non-negative
+  integer count.
+```
+
+#### **Examples**
+
+```
+  range(0)  # []
+  range(3)  # [0, 1, 2]
+
+  foreach(i, range(3)) {
+    print(i)
+  }
 ```
 ### <a name="func_read_file"></a>**read_file**: Read a file into a variable.&nbsp;[Back to Top](#gn-reference)
 
@@ -8022,6 +8042,19 @@
       A boolean flag that can be set to generate Ninja files that use phony
       rules instead of stamp files whenever possible. This results in smaller
       Ninja build plans, but requires at least Ninja 1.11.
+
+  compatibility_level [optional]
+      An integer specifying the backwards-compatibility level for this project.
+      When GN introduces a backwards-incompatible change, it is gated behind a
+      new compatibility level so projects can opt out until their codebase is
+      updated.
+
+      If not explicitly set, GN implements the features of the latest
+      compatibility level (currently 1; minimum supported is 0).
+
+      To keep GN code simple, older compatibility levels are retired after
+      some time, usually after one month of their deprecation being announced
+      on the @gn-dev mailing list.
 
   experimental_collect_validations_metadata [optional]
       NOTE: This flag is experimental and will be removed in the future.
