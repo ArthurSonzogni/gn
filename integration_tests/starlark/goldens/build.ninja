@@ -28,7 +28,7 @@ build actions: phony obj/actions/actions.c
 build another_multi_output_copy: phony phony/another_multi_output_copy
 build custom_shared: phony ./libcustom_shared.so
 build dependencies: phony phony/$:dependencies_0
-build empty: phony 
+build empty: phony
 build filegroup: phony ../first.txt
 build filegroups: phony phony/$:filegroups_0
 build multi_output_copy: phony phony/multi_output_copy
@@ -39,7 +39,7 @@ build $:actions: phony obj/actions/actions.c
 build $:another_multi_output_copy: phony phony/another_multi_output_copy
 build $:custom_shared: phony ./libcustom_shared.so
 build $:dependencies: phony phony/$:dependencies_0
-build $:empty: phony 
+build $:empty: phony
 build $:filegroup: phony ../first.txt
 build $:filegroups: phony phony/$:filegroups_0
 build $:multi_output_copy: phony phony/multi_output_copy

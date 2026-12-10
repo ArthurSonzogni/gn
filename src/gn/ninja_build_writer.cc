@@ -739,8 +739,9 @@ void NinjaBuildWriter::WritePhonyRule(const Target* target,
   // If the target doesn't have a dependency_output(), we should
   // still emit the phony rule, but with no dependencies. This allows users to
   // continue to use the phony rule, but it will effectively be a no-op.
-  out_ << "build " << escaped << ": phony ";
+  out_ << "build " << escaped << ": phony";
   if (target->has_dependency_output()) {
+    out_ << ' ';
     path_output_.WriteFile(out_, target->dependency_output());
   }
   out_ << '\n';
