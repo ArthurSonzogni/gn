@@ -52,6 +52,15 @@ void TargetGenerator::Run() {
     target_->set_user_friendly_location(entries.front().location);
   }
 
+  if (!FillTestonly())
+    return;
+
+  if (!Visibility::FillItemVisibility(target_, scope_, err_))
+    return;
+
+  if (target_->output_type() == Target::NOOP)
+    return;
+
   // All target types use these.
   if (!FillDependentConfigs())
     return;
@@ -65,13 +74,7 @@ void TargetGenerator::Run() {
   if (!FillMetadata())
     return;
 
-  if (!FillTestonly())
-    return;
-
   if (!FillAssertNoDeps())
-    return;
-
-  if (!Visibility::FillItemVisibility(target_, scope_, err_))
     return;
 
   if (!FillWriteRuntimeDeps())
