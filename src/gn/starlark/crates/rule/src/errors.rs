@@ -11,6 +11,9 @@ pub enum Error {
     RuleMustBeNamed,
     #[error("Missing named-only parameter `{param}` for call to `{rule}`")]
     MissingParameter { param: String, rule: String },
+    // Omitting backticks around `{rule}` matches starlark-rs's FunctionError::ExtraNamedArg.
+    #[error("Found `{}` extra named parameter(s) for call to {rule}", params.join("` `"))]
+    ExtraParameters { params: Vec<String>, rule: String },
     #[error("Invalid attribute `{name}` for call to `{rule}`: {error}")]
     InvalidAttribute {
         name: String,

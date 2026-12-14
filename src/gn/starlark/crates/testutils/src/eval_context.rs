@@ -50,6 +50,10 @@ impl Scope for FakeScope {
             unsafe { std::mem::transmute::<Value<'static>, Value<'v>>(*v) }
         })
     }
+
+    fn unused_vars(&self) -> Vec<String> {
+        Vec::new()
+    }
 }
 
 /// A simple implementation of the evaluation context used in Starlark unit

@@ -46,6 +46,10 @@ SliceAny GetScopeItems(const Scope& scope);
 // Marks the variable as used.
 const Value* GetValue(Scope& scope, rust::Str ident);
 
+// Returns the names of variables set in the current scope that have not been
+// marked used.
+rust::Vec<rust::String> GetUnusedVars(const Scope& scope);
+
 // Adds a value slot to the scope under `ident` and returns a reference to it.
 Value& SetValue(Scope& scope, rust::Str ident, ParseNodePtr origin);
 

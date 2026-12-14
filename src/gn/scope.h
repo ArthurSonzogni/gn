@@ -237,6 +237,15 @@ class Scope {
   // the error and returns false if they were.
   bool CheckForUnusedVars(Err* err) const;
 
+  // Returns the names of unused values set in the current scope as a lazy view
+  // of std::string_view (in arbitrary order).
+  auto GetUnusedVars() const {
+    return values_ | std::views::filter([](const auto& pair) {
+             return !pair.second.used;
+           }) |
+           std::views::keys;
+  }
+
   // Returns all values set in the current scope, without going to the parent
   // scopes.
   void GetCurrentScopeValues(KeyValueMap* output) const;

@@ -94,6 +94,10 @@ impl types::Scope for Scope {
         // lifetime.
         unsafe { val_ptr.as_ref() }.map(|val| val.to_rust(heap))
     }
+
+    fn unused_vars(&self) -> Vec<String> {
+        crate::bridge::GetUnusedVars(self)
+    }
 }
 
 #[cfg(test)]

@@ -1452,6 +1452,11 @@ void cxxbridge1$196$GetScopeItems(::Scope const &scope, ::SliceAny *return$) noe
   return &SetValue$(scope, ident, ::std::move(*origin));
 }
 
+void cxxbridge1$196$GetUnusedVars(::Scope const &scope, ::rust::Vec<::rust::String> *return$) noexcept {
+  ::rust::Vec<::rust::String> (*GetUnusedVars$)(::Scope const &) = ::GetUnusedVars;
+  new (return$) ::rust::Vec<::rust::String>(GetUnusedVars$(scope));
+}
+
 ::Settings const *cxxbridge1$196$Scope$settings_cxx(::Scope const &self) noexcept {
   ::Settings const *(::Scope::*settings_cxx$)() const = &::Scope::settings;
   return (self.*settings_cxx$)();

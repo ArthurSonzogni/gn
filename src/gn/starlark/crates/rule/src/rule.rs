@@ -313,7 +313,7 @@ where
         args: &Arguments<'v, '_>,
         eval: &mut Evaluator<'v, '_, '_>,
     ) -> starlark::Result<Value<'v>> {
-        let (_name, signature) = self.once_named.get().ok_or(crate::Error::RuleMustBeNamed)?;
+        let (name, signature) = self.once_named.get().ok_or(crate::Error::RuleMustBeNamed)?;
 
         // Rules can only be invoked in macro contexts.
         eval.context::<C>().require_macro()?;
@@ -356,6 +356,18 @@ where
                 C::Scope::as_pin_mut(&mut child_scope),
                 context,
             )?;
+            if self.output_type.is_some() {
+                let mut params = child_scope.unused_vars();
+                if !params.is_empty() {
+                    // For determinism.
+                    params.sort();
+                    return Err(crate::Error::ExtraParameters {
+                        params,
+                        rule: name.to_owned(),
+                    }
+                    .into());
+                }
+            }
 
             Ok(Value::new_none())
         })

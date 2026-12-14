@@ -24,4 +24,7 @@ pub trait Scope {
     /// Retrieves a value from the key-value store.
     /// May allocate the value it retrieves on the heap.
     fn get<'v>(self: std::pin::Pin<&mut Self>, key: &str, heap: &Heap<'v>) -> Option<Value<'v>>;
+
+    /// Returns the names of unused variables in the current scope, in arbitrary order.
+    fn unused_vars(&self) -> Vec<String>;
 }

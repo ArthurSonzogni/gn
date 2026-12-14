@@ -779,6 +779,10 @@ def sum(a, b, c):
 def sum_wrapper(*args, **kwargs):
   return sum(*args, **kwargs)
 
+# A function similar to target.
+def my_target(rule, name, **kwargs):
+  rule(name = name, **kwargs)
+
 )scl";
     base::FilePath scl_path = temp_dir.GetPath().AppendASCII("rules.scl");
     ASSERT_EQ(
@@ -1095,6 +1099,58 @@ my_rule_extension("foo_ext_unused") {
           "You set the variable \"unused\" here and it was unused before it "
           "went\n"
           "out of scope.\n",
+          err.to_string());
+    }
+
+    // Verify failure when passing unused variables to a pure Starlark rule.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_rule", "my_target")
+my_target(my_rule, "foo_unused") {
+  my_attr = "bar"
+  input = "foo.cc"
+  unused = 1
+}
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR at //:rules.scl:35:3: Found `unused` extra named parameter(s) "
+          "for call to my_rule\n"
+          "  rule(name = name, **kwargs)\n"
+          "  ^--------------------------\n"
+          "See //test:3:1: whence 'my_target' was called.\n"
+          "my_target(my_rule, \"foo_unused\") {\n"
+          "^---------------------------------\n",
+          err.to_string());
+    }
+
+    // Verify failure when passing unused variables to a Starlark rule
+    // extending a native target.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_rule_extension", "my_target")
+my_target(my_rule_extension, "foo_ext_unused") {
+  my_attr = "bar"
+  input = "foo.cc"
+  z_unused = 1
+  a_unused = 2
+}
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR at //:rules.scl:35:3: Found `a_unused` `z_unused` extra named "
+          "parameter(s) for call to my_rule_extension\n"
+          "  rule(name = name, **kwargs)\n"
+          "  ^--------------------------\n"
+          "See //test:3:1: whence 'my_target' was called.\n"
+          "my_target(my_rule_extension, \"foo_ext_unused\") {\n"
+          "^-----------------------------------------------\n",
           err.to_string());
     }
   }

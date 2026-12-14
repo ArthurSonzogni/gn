@@ -321,6 +321,7 @@ mod dummy {
             ident: &str,
             origin: ParseNodePtr,
         ) -> Pin<&'a mut Value>;
+        fn GetUnusedVars(scope: &Scope) -> Vec<String>;
         #[rust_name = "settings_cxx"]
         fn settings(self: &Scope) -> *const Settings;
         #[cxx_name = "GetSourceDir"]
