@@ -1004,5 +1004,49 @@ my_depset()
           "^--------\n",
           err.to_string());
     }
+
+    // Verify failure when omitting a mandatory attribute on a Starlark rule
+    // called from GN.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_rule")
+my_rule("foo_missing_attr") {
+  my_attr = "bar"
+}
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR Missing named-only parameter `input` for call to `my_rule`\n"
+          "See //test:3:1: whence 'my_rule' was called.\n"
+          "my_rule(\"foo_missing_attr\") {\n"
+          "^----------------------------\n",
+          err.to_string());
+    }
+
+    // Verify failure when passing an invalid attribute value to a Starlark rule
+    // called from GN.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_rule")
+my_rule("foo_invalid_attr") {
+  my_attr = 123
+  input = "foo.cc"
+}
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR Invalid attribute `my_attr` for call to `my_rule`: Expected "
+          "`str`, but got `int (repr: 123)`\n"
+          "See //test:3:1: whence 'my_rule' was called.\n"
+          "my_rule(\"foo_invalid_attr\") {\n"
+          "^----------------------------\n",
+          err.to_string());
+    }
   }
 }

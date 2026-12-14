@@ -9,7 +9,7 @@ use types::Label;
 
 /// Errors returned by target attribute validation and coercion.
 #[derive(thiserror::Error, Debug, Clone)]
-pub(crate) enum Error {
+pub enum Error {
     #[error("value is mandatory")]
     MandatoryAttribute,
     #[error("value cannot be empty")]

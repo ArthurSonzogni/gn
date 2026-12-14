@@ -183,6 +183,37 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             .expect("calling rule.name() on an unnamed rule")
             .0
     }
+
+    fn create_attr(
+        &self,
+        name: &str,
+        schema: &attr::AttrSchema<'_>,
+        value_opt: Option<Value<'_>>,
+        package: &types::PackageRef,
+        path_resolver: &types::PathResolver,
+    ) -> starlark::Result<Attr> {
+        let (rule_name, _) = self.once_named.get().ok_or(crate::Error::RuleMustBeNamed)?;
+        Attr::create(schema, value_opt, package, path_resolver).map_err(|err| {
+            if let starlark::ErrorKind::Other(anyhow_err) = err.kind()
+                && anyhow_err
+                    .downcast_ref::<attr::Error>()
+                    .is_some_and(|e| matches!(e, attr::Error::MandatoryAttribute))
+            {
+                crate::Error::MissingParameter {
+                    param: name.to_owned(),
+                    rule: rule_name.to_owned(),
+                }
+                .into()
+            } else {
+                crate::Error::InvalidAttribute {
+                    name: name.to_owned(),
+                    rule: rule_name.to_owned(),
+                    error: err.without_diagnostic().to_string(),
+                }
+                .into()
+            }
+        })
+    }
 }
 
 pub(crate) fn build_signature(
@@ -259,9 +290,9 @@ where
                 .schema
                 .attrs()
                 .iter()
-                .map(|(_name, schema)| {
+                .map(|(name, schema)| {
                     let value_opt: Option<Value<'v>> = param_parser.next_opt()?;
-                    Attr::create(schema, value_opt, package, path_resolver)
+                    self.create_attr(name, schema, value_opt, package, path_resolver)
                 })
                 .collect::<Result<Vec<_>, _>>()?;
 

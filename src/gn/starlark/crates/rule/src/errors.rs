@@ -9,6 +9,14 @@ use types::{Label, OutputType};
 pub enum Error {
     #[error("Rule must be assigned to a global variable to be used")]
     RuleMustBeNamed,
+    #[error("Missing named-only parameter `{param}` for call to `{rule}`")]
+    MissingParameter { param: String, rule: String },
+    #[error("Invalid attribute `{name}` for call to `{rule}`: {error}")]
+    InvalidAttribute {
+        name: String,
+        rule: String,
+        error: String,
+    },
     #[error("Parent must be a rule")]
     ParentMustBeARule,
     #[error("Rule '{0}' cannot be used as a parent rule")]
