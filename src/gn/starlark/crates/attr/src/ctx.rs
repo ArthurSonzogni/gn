@@ -64,21 +64,22 @@ impl<'v> CtxAttrSchema<'v> {
         heap: &FrozenHeap<'fh>,
         edge: HeapEdge<'v, 'fh>,
     ) -> Self {
-        let builtin_fields = builtin.map(OutputType::attrs).unwrap_or_default();
-        let mut attrs_fields = SmallMap::with_capacity(
-            attrs.len() + builtin_fields.file_and_attr.len() + builtin_fields.attr_only.len(),
-        );
+        let builtin_len = builtin.map(OutputType::attrs_len).unwrap_or(0);
+        let mut attrs_fields = SmallMap::with_capacity(attrs.len() + builtin_len);
         let mut file_fields = SmallMap::new();
-        let mut files_fields = SmallMap::new();
+        let mut files_fields =
+            SmallMap::with_capacity(builtin.map(OutputType::files_len).unwrap_or(0));
 
         let any = || Field::new(starlark::values::typing::TypeCompiled::any(), None);
 
-        for name in builtin_fields.file_and_attr {
-            attrs_fields.insert(name.to_string(), any());
-            files_fields.insert(name.to_string(), any());
-        }
-        for name in builtin_fields.attr_only {
-            attrs_fields.insert(name.to_string(), any());
+        // Builtin attrs populate *one of* ctx.files or ctx.attr (see BuiltinAttr).
+        for attr in builtin.into_iter().flat_map(OutputType::attrs) {
+            let name: &'static str = attr.into();
+            if attr.has_files() {
+                files_fields.insert(name.to_string(), any());
+            } else {
+                attrs_fields.insert(name.to_string(), any());
+            }
         }
 
         for (name, attr) in &attrs {
@@ -121,19 +122,14 @@ impl<'v> CtxAttrSchema<'v> {
         &self,
         fields: &[Attr],
         mut deps: impl Iterator<Item = T>,
-        output_type: Option<OutputType>,
         mut ctx_attr: Vec<Value<'v>>,
+        mut ctx_files: Vec<Value<'v>>,
         heap: &Heap<'v>,
     ) -> starlark::Result<CtxAttr<'v>> {
-        let builtin_fields = output_type.map(OutputType::attrs).unwrap_or_default();
-        debug_assert!(
-            builtin_fields.file_and_attr.len() + builtin_fields.attr_only.len() == ctx_attr.len()
-        );
+        debug_assert_eq!(ctx_attr.len() + self.attrs.len(), self.attr.len());
+        debug_assert!(ctx_files.len() <= self.files.len());
         ctx_attr.reserve_exact(self.attr.len() - ctx_attr.len());
-        let mut ctx_files = Vec::with_capacity(self.files.len());
-        for &attr_val in ctx_attr.iter().take(builtin_fields.file_and_attr.len()) {
-            ctx_files.push(attr_val);
-        }
+        ctx_files.reserve_exact(self.files.len() - ctx_files.len());
         let mut ctx_file = Vec::with_capacity(self.file.len());
 
         debug_assert!(fields.len() == self.attrs.len());
@@ -198,8 +194,14 @@ mod tests {
         fn to_attrs<'v>(
             schema: SmallMap<String, &'v AttrSchema<'v>>,
             values: UnpackList<Value<'v>>,
+            output_type: Option<&str>,
+            builtin_attrs: Option<UnpackList<Value<'v>>>,
+            builtin_files: Option<UnpackList<Value<'v>>>,
             eval: &mut Evaluator<'v, '_, '_>,
         ) -> starlark::Result<Value<'v>> {
+            let builtin = output_type
+                .map(|s| s.parse::<OutputType>().map_err(starlark::Error::new_other))
+                .transpose()?;
             let context: &FakeEvalContext = eval.context();
             let fields: Vec<Attr> = schema
                 .values()
@@ -217,7 +219,7 @@ mod tests {
             let schema = eval.frozen_heap(|heap, edge| {
                 CtxAttrSchema::new(
                     schema.into_iter().map(|(k, v)| (k, (*v).clone())).collect(),
-                    None,
+                    builtin,
                     &heap,
                     edge,
                 )
@@ -226,7 +228,13 @@ mod tests {
                 .iter()
                 .flat_map(|field| field.dependencies(context.current_toolchain.as_ref()))
                 .map(|(lbl, tc)| context.session.get_target(lbl, tc));
-            let ctx = schema.create_ctx_fields(&fields, deps, None, Vec::new(), &eval.heap())?;
+            let ctx = schema.create_ctx_fields(
+                &fields,
+                deps,
+                builtin_attrs.map(|l| l.items).unwrap_or_default(),
+                builtin_files.map(|l| l.items).unwrap_or_default(),
+                &eval.heap(),
+            )?;
 
             Ok(eval.heap().alloc((ctx.attr, ctx.files, ctx.file)))
         }
@@ -277,6 +285,71 @@ if hasattr(files, "bool_attr"):
 
 if hasattr(file, "bool_attr"):
     fail("file should not have bool_attr")
+"#,
+        );
+    }
+
+    #[test]
+    fn test_create_ctx_fields_with_builtin_attrs() {
+        let mut a = testutils::Assert::default();
+
+        let target_label = Label::new(PackageRef::root().to_owned(), "bar".to_owned());
+        a.session().insert_target(FakeTarget {
+            outputs: vec![File::intern("out.cc")],
+            ..FakeTarget::empty(&a.session(), target_label.package(), target_label.name())
+        });
+
+        a.modify_globals(|builder| {
+            builder.set("attr", AttrModule { make_attr_schema });
+            register_ctx_test_globals(builder);
+        });
+
+        a.pass(
+            r#"
+got_attrs, got_files, got_file = to_attrs(
+    schema = {
+        "srcs": attr.label_list(),
+        "bool_attr": attr.bool(),
+    },
+    values = [
+        [":bar"],
+        True,
+    ],
+    output_type = "executable",
+    builtin_attrs = [
+        ["dep"],
+        ["public_dep"],
+    ],
+    builtin_files = [
+        [make_file("pub.h")],
+        [make_file("src.cc")],
+    ],
+)
+
+def assert_eq(a, b):
+    if a != b:
+        fail("expected %s, got %s" % (b, a))
+
+# We use the string "empty" to distinguish attr.foo == None vs attr does not actually have the field foo.
+def assert_field(field, attrs = "empty", files = "empty", file = "empty"):
+    assert_eq(
+        {
+            "attrs": getattr(got_attrs, field, "empty"),
+            "files": getattr(got_files, field, "empty"),
+            "file": getattr(got_file, field, "empty"),
+        },
+        {"attrs": attrs, "files": files, "file": file},
+    )
+
+# Builtin objects should have their fields filled.
+assert_field("deps", attrs = ["dep"])
+assert_field("public_deps", attrs = ["public_dep"])
+assert_field("bool_attr", attrs = True)
+assert_field("public", files = [make_file("pub.h")])
+assert_field("sources", files = [make_file("src.cc")])
+
+assert_field("srcs", attrs = got_attrs.srcs, files = [make_file("out.cc")])
+assert_eq(repr(got_attrs.srcs), "[FakeTargetRef(//:bar)]")
 "#,
         );
     }

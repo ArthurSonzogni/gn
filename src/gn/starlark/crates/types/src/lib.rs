@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+pub mod builtin_attr;
 pub mod ctx_state;
 pub mod errors;
 pub mod eval_context;
@@ -19,13 +20,14 @@ pub mod target_ref;
 pub mod util;
 pub mod writable;
 
+pub use builtin_attr::BuiltinAttr;
 pub use ctx_state::{CtxState, Phony};
 pub(crate) use errors::Error;
 pub use eval_context::{CtxMethods, EvalContext, EvaluatorContextExt};
 pub use file::{File, intern_string};
 pub use label::Label;
 pub use label_ref::LabelRef;
-pub use output_type::{BuiltinFieldNames, OutputType};
+pub use output_type::OutputType;
 pub use package::Package;
 pub use package_ref::PackageRef;
 pub use path_resolver::PathResolver;

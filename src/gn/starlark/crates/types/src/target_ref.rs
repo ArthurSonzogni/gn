@@ -38,8 +38,8 @@ pub trait TargetRef:
     /// Returns true if this target was defined in the default toolchain.
     fn is_default_toolchain(&self) -> bool;
 
-    /// Returns the resolved built-in attributes as Starlark values.
-    fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> Vec<Value<'v>>;
+    /// Returns the resolved built-in attributes for `ctx.attr` and `ctx.files`.
+    fn builtin_attrs<'v>(&self, heap: &Heap<'v>) -> (Vec<Value<'v>>, Vec<Value<'v>>);
 
     /// Returns `true` if this target provides the given provider type.
     fn has_provider(&self, id: &Self::ProviderType<'_>) -> bool;

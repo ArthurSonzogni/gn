@@ -118,7 +118,7 @@ starlark_simple_value!(FakeTargetRef);
 
 impl std::fmt::Display for FakeTargetRef {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "FakeTargetRef")
+        write!(f, "FakeTargetRef({})", self.label)
     }
 }
 
@@ -180,12 +180,14 @@ impl TargetRef for FakeTargetRef {
         true
     }
 
-    fn builtin_attrs<'v>(&self, _heap: &Heap<'v>) -> Vec<Value<'v>> {
+    fn builtin_attrs<'v>(&self, _heap: &Heap<'v>) -> (Vec<Value<'v>>, Vec<Value<'v>>) {
         self.get()
             .output_type
             .map(|ot| {
-                let fields = ot.attrs();
-                vec![Value::new_none(); fields.file_and_attr.len() + fields.attr_only.len()]
+                (
+                    vec![Value::new_none(); ot.attrs_len()],
+                    vec![Value::new_none(); ot.files_len()],
+                )
             })
             .unwrap_or_default()
     }

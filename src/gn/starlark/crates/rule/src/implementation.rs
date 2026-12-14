@@ -77,11 +77,12 @@ where
             let actions = eval
                 .heap()
                 .alloc_typed(crate::actions::Actions::<C>::default());
+            let (ctx_attr, ctx_files) = target.builtin_attrs(&eval.heap());
             let ctx_fields = rule.schema.create_ctx_fields(
                 target.attrs(),
                 target.deps(),
-                rule.output_type,
-                target.builtin_attrs(&eval.heap()),
+                ctx_attr,
+                ctx_files,
                 &eval.heap(),
             )?;
             let ctx = eval.heap().alloc(Ctx::<C>::new(

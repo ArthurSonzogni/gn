@@ -2,7 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-use std::{cell::OnceCell, fmt, marker::PhantomData};
+use std::{cell::OnceCell, fmt, marker::PhantomData, str::FromStr as _};
 
 use allocative::Allocative;
 use attr::{Attr, AttrSchema, CtxAttrSchema, traits::EvalContextAttrExt};
@@ -18,7 +18,7 @@ use starlark::{
 };
 use starlark_derive::{NoSerialize, starlark_value};
 pub use types::OutputType;
-use types::{EvaluatorContextExt as _, Scope as _, util::uniquify_small_vec};
+use types::{BuiltinAttr, EvaluatorContextExt as _, Scope as _, util::uniquify_small_vec};
 
 /// Representation of a Starlark rule object.
 ///
@@ -112,9 +112,8 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
                     if !output_type.can_be_parent() {
                         return Err(crate::Error::InvalidParentRule(output_type).into());
                     }
-                    let field_names = output_type.attrs();
                     for name in attrs.keys() {
-                        if field_names.is_reserved(name) {
+                        if BuiltinAttr::from_str(name).is_ok() {
                             return Err(crate::Error::ReservedAttribute(name.clone()).into());
                         }
                     }
