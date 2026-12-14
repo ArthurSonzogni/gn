@@ -44,7 +44,7 @@ impl Scope for FakeScope {
         std::pin::Pin::new(owned.as_mut())
     }
 
-    fn get<'v>(&self, key: &str, _heap: &Heap<'v>) -> Option<Value<'v>> {
+    fn get<'v>(self: std::pin::Pin<&mut Self>, key: &str, _heap: &Heap<'v>) -> Option<Value<'v>> {
         self.0.get(key).map(|v| {
             // Safety: Shortening the lifetime is always safe.
             unsafe { std::mem::transmute::<Value<'static>, Value<'v>>(*v) }

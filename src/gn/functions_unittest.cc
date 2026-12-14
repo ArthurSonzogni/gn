@@ -1048,5 +1048,54 @@ my_rule("foo_invalid_attr") {
           "^----------------------------\n",
           err.to_string());
     }
+
+    // Verify failure when passing unused variables to a pure Starlark rule.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_rule")
+my_rule("foo_unused") {
+  my_attr = "bar"
+  input = "foo.cc"
+  unused = 1
+}
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR at //test:6:12: Assignment had no effect.\n"
+          "  unused = 1\n"
+          "           ^\n"
+          "You set the variable \"unused\" here and it was unused before it "
+          "went\n"
+          "out of scope.\n",
+          err.to_string());
+    }
+
+    // Verify failure when passing unused variables to a Starlark rule
+    // extending a native target.
+    {
+      TestParseInput fail_input(R"gn(
+load("//:rules.scl", "my_rule_extension")
+my_rule_extension("foo_ext_unused") {
+  my_attr = "bar"
+  input = "foo.cc"
+  unused = 1
+}
+)gn");
+      ASSERT_SUCCESS(fail_input);
+      Err err;
+      fail_input.parsed()->Execute(setup.scope(), &err);
+      ASSERT_TRUE(err.has_error());
+      EXPECT_EQ(
+          "ERROR at //test:6:12: Assignment had no effect.\n"
+          "  unused = 1\n"
+          "           ^\n"
+          "You set the variable \"unused\" here and it was unused before it "
+          "went\n"
+          "out of scope.\n",
+          err.to_string());
+    }
   }
 }

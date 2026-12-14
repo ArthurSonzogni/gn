@@ -84,7 +84,11 @@ impl types::Scope for Scope {
         Ok(child_scope)
     }
 
-    fn get<'v>(&self, key: &str, heap: &Heap<'v>) -> Option<StarlarkValue<'v>> {
+    fn get<'v>(
+        self: std::pin::Pin<&mut Self>,
+        key: &str,
+        heap: &Heap<'v>,
+    ) -> Option<StarlarkValue<'v>> {
         let val_ptr = crate::bridge::GetValue(self, key);
         // Safety: val_ptr is either null or a valid pointer backed by the parent scope
         // lifetime.
@@ -110,19 +114,27 @@ mod tests {
             let val_int = heap.alloc(42);
             let val_str = heap.alloc("hello");
 
-            let grandchild_ptr = Scope::as_pin_mut(&mut child_ptr)
+            let mut grandchild_ptr = Scope::as_pin_mut(&mut child_ptr)
                 .copy_with(vec![("foo", val_int), ("bar", val_str)].into_iter())
                 .unwrap();
 
             assert_eq!(
-                grandchild_ptr.get("foo", &heap).unwrap().unpack_i32(),
+                grandchild_ptr
+                    .pin_mut()
+                    .get("foo", &heap)
+                    .unwrap()
+                    .unpack_i32(),
                 Some(42)
             );
             assert_eq!(
-                grandchild_ptr.get("bar", &heap).unwrap().unpack_str(),
+                grandchild_ptr
+                    .pin_mut()
+                    .get("bar", &heap)
+                    .unwrap()
+                    .unpack_str(),
                 Some("hello")
             );
-            assert!(grandchild_ptr.get("baz", &heap).is_none());
+            assert!(grandchild_ptr.pin_mut().get("baz", &heap).is_none());
         });
     }
 }

@@ -23,5 +23,5 @@ pub trait Scope {
 
     /// Retrieves a value from the key-value store.
     /// May allocate the value it retrieves on the heap.
-    fn get<'v>(&self, key: &str, heap: &Heap<'v>) -> Option<Value<'v>>;
+    fn get<'v>(self: std::pin::Pin<&mut Self>, key: &str, heap: &Heap<'v>) -> Option<Value<'v>>;
 }

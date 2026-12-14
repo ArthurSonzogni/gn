@@ -41,7 +41,7 @@ impl OwnedFrozenValue {
         &self,
         session: &'static Session,
         args: &cxx::CxxVector<Value>,
-        kwargs: std::pin::Pin<&mut Scope>,
+        mut kwargs: std::pin::Pin<&mut Scope>,
         mut out_val: std::pin::Pin<&mut Value>,
         scope: std::pin::Pin<&mut Scope>,
         origin: ParseNodePtr,
@@ -74,6 +74,7 @@ impl OwnedFrozenValue {
                             Err(crate::errors::Error::RuleRequiresTargetName.into())
                         }
                     } else {
+                        kwargs.as_mut().mark_all_used();
                         let kwargs: Vec<_> = kwargs
                             .items()
                             .as_slice()
@@ -314,7 +315,7 @@ mod dummy {
         ) -> SliceAny;
         // Returns an OwnedSlice<KeyValue> corresponding to references to each element.
         fn GetScopeItems(scope: &Scope) -> SliceAny;
-        fn GetValue(scope: &Scope, ident: &str) -> *const Value;
+        fn GetValue(scope: Pin<&mut Scope>, ident: &str) -> *const Value;
         fn SetValue<'a>(
             scope: Pin<&'a mut Scope>,
             ident: &str,
@@ -324,6 +325,8 @@ mod dummy {
         fn settings(self: &Scope) -> *const Settings;
         #[cxx_name = "GetSourceDir"]
         fn package_cxx(self: &Scope) -> &SourceDir;
+        #[rust_name = "mark_all_used"]
+        fn MarkAllUsed(self: Pin<&mut Scope>);
 
         type TestWithScope;
         fn NewTestWithScope() -> UniquePtr<TestWithScope>;

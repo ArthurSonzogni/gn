@@ -78,9 +78,9 @@ SliceAny GetScopeItems(const Scope& scope) {
   return IntoSlice(to_vec(range));
 }
 
-const Value* GetValue(const Scope& scope, rust::Str ident) {
+const Value* GetValue(Scope& scope, rust::Str ident) {
   std::string_view ident_sv(ident.data(), ident.size());
-  return scope.GetValue(ident_sv);
+  return scope.GetValue(ident_sv, /*counts_as_used=*/true);
 }
 
 Value& SetValue(Scope& scope, rust::Str ident, ParseNodePtr origin) {

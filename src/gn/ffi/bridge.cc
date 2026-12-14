@@ -1442,8 +1442,8 @@ void cxxbridge1$196$GetScopeItems(::Scope const &scope, ::SliceAny *return$) noe
   new (return$) ::SliceAny(GetScopeItems$(scope));
 }
 
-::Value const *cxxbridge1$196$GetValue(::Scope const &scope, ::rust::Str ident) noexcept {
-  ::Value const *(*GetValue$)(::Scope const &, ::rust::Str) = ::GetValue;
+::Value const *cxxbridge1$196$GetValue(::Scope &scope, ::rust::Str ident) noexcept {
+  ::Value const *(*GetValue$)(::Scope &, ::rust::Str) = ::GetValue;
   return GetValue$(scope, ident);
 }
 
@@ -1460,6 +1460,11 @@ void cxxbridge1$196$GetScopeItems(::Scope const &scope, ::SliceAny *return$) noe
 void cxxbridge1$196$Scope$package_cxx(::Scope const &self, ::SourceDir const **return$) noexcept {
   ::SourceDir const &(::Scope::*package_cxx$)() const = &::Scope::GetSourceDir;
   new (return$) ::SourceDir const *(&(self.*package_cxx$)());
+}
+
+void cxxbridge1$196$Scope$mark_all_used(::Scope &self) noexcept {
+  void (::Scope::*mark_all_used$)() = &::Scope::MarkAllUsed;
+  (self.*mark_all_used$)();
 }
 
 ::TestWithScope *cxxbridge1$196$NewTestWithScope() noexcept {
