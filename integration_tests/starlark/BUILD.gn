@@ -7,6 +7,8 @@ load(":dependencies.scl", "dependencies", "empty_rule")
 load(":filegroup.scl", "filegroup", "filegroups")
 load(":inputs.scl", "custom_shared_library")
 
+include_dirs = [ "global_include" ]
+
 filegroup("filegroup") {
   srcs = [ "first.txt" ]
   generate_manifest = true

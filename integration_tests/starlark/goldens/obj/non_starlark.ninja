@@ -1,5 +1,5 @@
 defines =
-include_dirs =
+include_dirs = -I../global_include
 cflags =
 target_out_dir = obj
 target_output_name = libnon_starlark

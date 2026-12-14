@@ -214,6 +214,59 @@ impl<'v, C: EvalContextAttrExt> Rule<'v, C> {
             }
         })
     }
+
+    fn immortalize_me(me: Value<'v>) -> Value<'static> {
+        // Safety: Because rules cannot be created and invoked in the same module (creation requires
+        // a .bzl module and invocation requires a macro module), they must be frozen.
+        debug_assert!(me.is_frozen(), "Rule must be frozen before invocation");
+        // Safety: `me` is receiver of type `Rule`, stored in a frozen heap.
+        // Because:
+        // * The rule must be frozen in a .bzl module.
+        // * .bzl modules are stored in the loader.
+        // * The loader doesn't allow overwriting modules
+        // * BuildSettings stores Session, which stores Loader, so the loader lives forever.
+        // The module containing the rule must thus live forever.
+        unsafe { std::mem::transmute(me) }
+    }
+
+    fn finish_invoke(
+        &self,
+        me: Value<'static>,
+        target_name: &str,
+        attrs: Vec<Attr>,
+        scope: std::pin::Pin<&mut C::Scope>,
+        context: &C,
+    ) -> starlark::Result<()> {
+        context.create_target(self.output_type, target_name, scope, me, attrs)
+    }
+
+    /// Invokes this rule directly from GN using an existing GN `Scope`.
+    pub fn invoke_from_gn(
+        &self,
+        me: Value<'v>,
+        target_name: &str,
+        scope: std::pin::Pin<&mut C::Scope>,
+        context: &C,
+        heap: &Heap<'_>,
+    ) -> starlark::Result<()> {
+        context.require_macro()?;
+        let _ = self.once_named.get().ok_or(crate::Error::RuleMustBeNamed)?;
+        let me = Self::immortalize_me(me);
+        let package = context.current_package();
+        let path_resolver = context.path_resolver();
+
+        let attrs = self
+            .schema
+            .attrs()
+            .iter()
+            .map(|(name, schema)| {
+                let value_opt = scope.get(name, heap);
+                self.create_attr(name, schema, value_opt, package, path_resolver)
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+
+        self.finish_invoke(me, target_name, attrs, scope, context)
+    }
 }
 
 pub(crate) fn build_signature(
@@ -252,8 +305,8 @@ where
 
     /// Invoking a rule generates a target.
     /// Note: This is only used when calling my_rule(...) from *starlark*.
-    /// When calling from GN directly, we use custom logic to handle scoping
-    /// correctly.
+    /// When calling from GN directly, we use `invoke_from_gn` to handle
+    /// scoping correctly.
     fn invoke(
         &self,
         me: Value<'v>,
@@ -265,17 +318,7 @@ where
         // Rules can only be invoked in macro contexts.
         eval.context::<C>().require_macro()?;
 
-        // Safety: Because rules cannot be created and invoked in the same module (creation requires
-        // a .bzl module and invocation requires a macro module), they must be frozen.
-        debug_assert!(me.is_frozen(), "Rule must be frozen before invocation");
-        // Safety: `me` is receiver of type `Rule`, stored in a frozen heap.
-        // Because:
-        // * The rule must be frozen in a .bzl module.
-        // * .bzl modules are stored in the loader.
-        // * The loader doesn't allow overwriting modules
-        // * BuildSettings stores Session, which stores Loader, so the loader lives forever.
-        // The module containing the rule must thus live forever.
-        let me: Value<'static> = unsafe { std::mem::transmute(me) };
+        let me = Self::immortalize_me(me);
         let signature = HeapEdge::immortal().rebrand_ref(signature);
 
         signature.parser(args, eval, |param_parser, eval| {
@@ -306,12 +349,12 @@ where
             } else {
                 scope.as_mut().copy_with(std::iter::empty())?
             };
-            context.create_target(
-                self.output_type,
-                target_name,
-                C::Scope::as_pin_mut(&mut child_scope),
+            self.finish_invoke(
                 me,
+                target_name,
                 attrs,
+                C::Scope::as_pin_mut(&mut child_scope),
+                context,
             )?;
 
             Ok(Value::new_none())

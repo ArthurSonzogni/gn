@@ -41,7 +41,7 @@ impl OwnedFrozenValue {
         &self,
         session: &'static Session,
         args: &cxx::CxxVector<Value>,
-        kwargs: &Scope,
+        kwargs: std::pin::Pin<&mut Scope>,
         mut out_val: std::pin::Pin<&mut Value>,
         scope: std::pin::Pin<&mut Scope>,
         origin: ParseNodePtr,
@@ -62,27 +62,24 @@ impl OwnedFrozenValue {
                 |module| -> starlark::Result<Self> {
                     let heap = module.heap();
                     let func_val = self.0.as_ref().add_to_heap(heap);
-                    let mut args: Vec<_> = args.iter().map(|arg| arg.to_rust(&heap)).collect();
-                    let mut kwargs: Vec<_> = kwargs
-                        .items()
-                        .as_slice()
-                        .iter()
-                        .map(|kw| (kw.key, kw.value.to_rust(&heap)))
-                        .collect();
-                    if func_val
-                        .downcast_ref::<rule::Rule<crate::eval_context::EvalContext>>()
-                        .is_some()
-                    {
+                    let args: Vec<_> = args.iter().map(|arg| arg.to_rust(&heap)).collect();
+                    let res = if let Some(rule) = func_val.downcast_ref::<rule::Rule<_>>() {
                         // Rules require the parameter name, but GN uses rule(name, **kwargs).
-                        if let [name] = args.as_slice() {
-                            kwargs.push(("name", *name));
-                            args.clear();
+                        if let [name] = args.as_slice()
+                            && let Some(target_name) = name.unpack_str()
+                        {
+                            rule.invoke_from_gn(func_val, target_name, kwargs, &eval_context, &heap)
+                                .map(|()| starlark::values::Value::new_none())
                         } else {
-                            return Err(crate::errors::Error::RuleRequiresTargetName.into());
+                            Err(crate::errors::Error::RuleRequiresTargetName.into())
                         }
-                    }
-
-                    let res = {
+                    } else {
+                        let kwargs: Vec<_> = kwargs
+                            .items()
+                            .as_slice()
+                            .iter()
+                            .map(|kw| (kw.key, kw.value.to_rust(&heap)))
+                            .collect();
                         let mut eval = starlark::eval::Evaluator::new(&module);
                         eval.set_context(&eval_context);
                         eval.eval_function(func_val, &args, &kwargs)
@@ -434,7 +431,7 @@ mod dummy {
             self: &OwnedFrozenValue,
             session: &'static Session,
             args: &CxxVector<Value>,
-            kwargs: &Scope,
+            kwargs: Pin<&mut Scope>,
             out_val: Pin<&mut Value>,
             scope: Pin<&mut Scope>,
             origin: ParseNodePtr,
