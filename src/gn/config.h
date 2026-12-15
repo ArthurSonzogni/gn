@@ -24,7 +24,8 @@ class Config : public Item {
   // to Scope for how this is determined.
   Config(const Settings* settings,
          const Label& label,
-         SourceFileSet build_dependency_files = {});
+         SourceFileSet build_dependency_files = {},
+         bool init_rust = true);
   ~Config() override;
 
   // Item implementation.

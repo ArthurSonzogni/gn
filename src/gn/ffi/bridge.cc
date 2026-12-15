@@ -1342,9 +1342,9 @@ void cxxbridge1$196$Item$starlark_deps(::Item const &self, ::std::vector<::Label
   return (self.*claim_rust_target_storage$)();
 }
 
-::Item *cxxbridge1$196$create_target(::Scope &scope, ::ParseNodePtr *origin, ::rust::Str name, ::rust::Str output_type, ::Err &err) noexcept {
-  ::Item *(*create_target$)(::Scope &, ::ParseNodePtr, ::rust::Str, ::rust::Str, ::Err &) = ::create_target;
-  return create_target$(scope, ::std::move(*origin), name, output_type, err);
+::Item *cxxbridge1$196$create_item(::Scope &scope, ::ParseNodePtr *origin, ::rust::Str name, ::rust::Str output_type, ::Err &err) noexcept {
+  ::Item *(*create_item$)(::Scope &, ::ParseNodePtr, ::rust::Str, ::rust::Str, ::Err &) = ::create_item;
+  return create_item$(scope, ::std::move(*origin), name, output_type, err);
 }
 
 void cxxbridge1$196$register_dependency(::Item &item, ::rust::Str package, ::rust::Str name, ::rust::Str toolchain_package, ::rust::Str toolchain_name) noexcept {

@@ -15,11 +15,14 @@
 
 Config::Config(const Settings* settings,
                const Label& label,
-               SourceFileSet build_dependency_files)
+               SourceFileSet build_dependency_files,
+               bool init_rust)
     : Item(settings, label, std::move(build_dependency_files)) {
-  FfiTarget::new_builtin(settings->build_settings()->starlark_session(),
-                         claim_rust_target_storage(),
-                         static_cast<uint8_t>(NonTargetOutputType::Config));
+  if (init_rust) {
+    FfiTarget::new_builtin(settings->build_settings()->starlark_session(),
+                           claim_rust_target_storage(),
+                           static_cast<uint8_t>(NonTargetOutputType::Config));
+  }
 }
 
 Config::~Config() = default;
@@ -54,6 +57,17 @@ bool Config::OnResolved(Err* err) {
     composite_values_ = own_values_;
     for (const auto& pair : configs_)
       composite_values_.AppendValues(pair.ptr->resolved_values());
+  }
+
+  if (!rust_target().is_builtin()) {
+    execute_rule_impl(*this, settings()->build_settings()->starlark_session(),
+                      *err);
+    if (err->has_error()) {
+      err->AppendSubErr(Err(
+          defined_from(),
+          "when evaluating config '" + label().GetUserVisibleName(true) + "'"));
+      return false;
+    }
   }
   return true;
 }

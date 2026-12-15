@@ -398,7 +398,8 @@ Example
 Config* CreateConfig(const FunctionCallNode* function,
                      std::string_view name,
                      Scope* scope,
-                     Err* err) {
+                     Err* err,
+                     bool init_rust) {
   NonNestableBlock non_nestable(scope, function, "config");
   if (!non_nestable.Enter(err))
     return nullptr;
@@ -412,18 +413,30 @@ Config* CreateConfig(const FunctionCallNode* function,
     g_scheduler->Log("Defining config", label.GetUserVisibleName(true));
 
   // Create the new config.
-  std::unique_ptr<Config> config = std::make_unique<Config>(
-      scope->settings(), label, scope->CollectBuildDependencyFiles());
+  std::unique_ptr<Config> config =
+      std::make_unique<Config>(scope->settings(), label,
+                               scope->CollectBuildDependencyFiles(), init_rust);
+  auto ensure_rust_initialized_on_error = [&]() -> Config* {
+    if (!init_rust) {
+      // Initialize storage so ~Item() can safely drop it; config is discarded
+      // immediately.
+      FfiTarget::new_builtin(
+          scope->settings()->build_settings()->starlark_session(),
+          config->claim_rust_target_storage(),
+          static_cast<uint8_t>(NonTargetOutputType::Config));
+    }
+    return nullptr;
+  };
   config->set_defined_from(function);
   if (!Visibility::FillItemVisibility(config.get(), scope, err))
-    return nullptr;
+    return ensure_rust_initialized_on_error();
 
   // Fill the flags and such.
   const SourceDir& input_dir = scope->GetSourceDir();
   ConfigValuesGenerator gen(&config->own_values(), scope, input_dir, err);
   gen.Run();
   if (err->has_error())
-    return nullptr;
+    return ensure_rust_initialized_on_error();
 
   // Read sub-configs.
   const Value* configs_value = scope->GetValue(variables::kConfigs, true);
@@ -434,13 +447,13 @@ Config* CreateConfig(const FunctionCallNode* function,
                               err);
   }
   if (err->has_error())
-    return nullptr;
+    return ensure_rust_initialized_on_error();
 
   // Save the generated item.
   Scope::ItemVector* collector = scope->GetItemCollector();
   if (!collector) {
     *err = Err(function, "Can't define a config in this context.");
-    return nullptr;
+    return ensure_rust_initialized_on_error();
   }
   Config* result = config.get();
   collector->push_back(std::move(config));
@@ -453,7 +466,8 @@ Value RunConfig(const FunctionCallNode* function,
                 Err* err) {
   if (!EnsureSingleStringArg(function, args, err))
     return Value();
-  CreateConfig(function, args[0].string_value(), scope, err);
+  CreateConfig(function, args[0].string_value(), scope, err,
+               /*init_rust=*/true);
   return Value();
 }
 

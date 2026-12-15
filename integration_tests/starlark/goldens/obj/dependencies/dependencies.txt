@@ -1,5 +1,6 @@
 //:actions
-//:config
+//:config:
+  ConfigInfo()
 //:custom_shared:
   GnInputsInfo(files = {"*.o": depset([File("../first.txt")]), "*.so": depset([File("../second.txt")])})
 //:empty

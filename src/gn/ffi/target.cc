@@ -7,7 +7,9 @@
 #include <string_view>
 
 #include "gn/build_settings.h"
+#include "gn/config.h"
 #include "gn/ffi/bridge.h"
+#include "gn/functions.h"
 #include "gn/item.h"
 #include "gn/label.h"
 #include "gn/label_ptr.h"
@@ -21,17 +23,23 @@ const Session& item_session(const Item& item) {
   return item.settings()->build_settings()->starlark_session();
 }
 
-Item* create_target(Scope& scope,
-                    ParseNodePtr origin,
-                    rust::Str name,
-                    rust::Str output_type,
-                    Err& err) {
+Item* create_item(Scope& scope,
+                  ParseNodePtr origin,
+                  rust::Str name,
+                  rust::Str output_type_rust,
+                  Err& err) {
+  const FunctionCallNode* call =
+      origin.ptr ? origin.ptr->AsFunctionCall() : nullptr;
+  std::string_view output_type(output_type_rust);
+  if (output_type == "config") {
+    return functions::CreateConfig(call, std::string_view(name), &scope, &err,
+                                   /*init_rust=*/false);
+  }
   // Any targets created by rust should not set init_rust, because they will
   // fill it themselves afterwards.
-  return TargetGenerator::GenerateTarget(
-      &scope, origin.ptr ? origin.ptr->AsFunctionCall() : nullptr,
-      std::string_view(name), std::string_view(output_type), &err,
-      /*init_rust=*/false);
+  return TargetGenerator::GenerateTarget(&scope, call, std::string_view(name),
+                                         output_type, &err,
+                                         /*init_rust=*/false);
 }
 
 void register_dependency(Item& item,

@@ -21,12 +21,12 @@ const Session& item_session(const Item& item);
 
 struct ParseNodePtr;
 
-// Creates and generates a new target in the given scope.
-Item* create_target(Scope& scope,
-                    ParseNodePtr origin,
-                    rust::Str name,
-                    rust::Str output_type,
-                    Err& err);
+// Creates and generates a new target or config in the given scope.
+Item* create_item(Scope& scope,
+                  ParseNodePtr origin,
+                  rust::Str name,
+                  rust::Str output_type,
+                  Err& err);
 
 // Enforces that `item` cannot be resolved until the item for the label has
 // been resolved.

@@ -255,7 +255,7 @@ mod dummy {
         /// Safety: must be called at most once per item, and the caller must
         /// immediately initialize the returned storage before `~Item()` runs.
         unsafe fn claim_rust_target_storage(self: Pin<&mut CxxItem>) -> *mut Target;
-        fn create_target(
+        fn create_item(
             scope: Pin<&mut Scope>,
             origin: ParseNodePtr,
             name: &str,

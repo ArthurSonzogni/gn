@@ -112,7 +112,8 @@ Value RunConfig(const FunctionCallNode* function,
 Config* CreateConfig(const FunctionCallNode* function,
                      std::string_view name,
                      Scope* scope,
-                     Err* err);
+                     Err* err,
+                     bool init_rust = true);
 
 extern const char kCopy[];
 extern const char kCopy_HelpShort[];

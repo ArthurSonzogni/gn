@@ -3,7 +3,14 @@
 # found in the LICENSE file.
 
 load("//builtins:providers.scl", "GnInputsInfo")
-load("//builtins:rules.scl", _executable = "executable", _static_library = "static_library")
+load(
+    "//builtins:rules.scl",
+    _config = "config",
+    _executable = "executable",
+    _static_library = "static_library",
+)
+
+ConfigInfo = provider(fields = [])
 
 def _cc_impl(ctx):
     providers = ctx.super()
@@ -32,4 +39,14 @@ executable = rule(
     implementation = _cc_impl,
     parent = _executable,
     attrs = _cc_attrs,
+)
+
+def _config_impl(ctx):
+    providers = ctx.super()
+    providers.append(ConfigInfo())
+    return providers
+
+config = rule(
+    implementation = _config_impl,
+    parent = _config,
 )

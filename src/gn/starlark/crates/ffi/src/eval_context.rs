@@ -165,7 +165,8 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
                 | OutputType::StaticLibrary
                 | OutputType::SourceSet
                 | OutputType::RustLibrary
-                | OutputType::RustProcMacro),
+                | OutputType::RustProcMacro
+                | OutputType::Config),
             ) => t.into(),
             Some(t @ OutputType::Copy) => {
                 return disallow(
@@ -194,14 +195,6 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
                     "Bundles are redundant in starlark. Use providers instead",
                 );
             },
-            Some(t @ OutputType::Config) => {
-                // We will likely support this in the future. But this will require a different FFI
-                // function, since GenerateTarget does not work on configs.
-                return disallow(
-                    t,
-                    "Configs are not yet supported to be called from starlark",
-                );
-            },
             Some(other) => {
                 return disallow(
                     other,
@@ -215,15 +208,14 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
         };
         // Safety: err_ptr is valid and pinned for evaluation duration.
         let err_pin = unsafe { std::pin::Pin::new_unchecked(err_ptr.as_mut()) };
-        let target_ptr =
-            crate::bridge::create_target(scope, origin, target_name, output_type, err_pin);
+        let item_ptr = crate::bridge::create_item(scope, origin, target_name, output_type, err_pin);
         // Safety: err_ptr is valid for evaluation duration.
         unsafe { err_ptr.as_ref() }.into_result()?;
-        let mut target_non_null =
-            NonNull::new(target_ptr).expect("Target pointer is null but no error was set");
-        // Safety: Target created in GN Scope item collector is heap-allocated, pinned,
+        let mut item_non_null =
+            NonNull::new(item_ptr).expect("Item pointer is null but no error was set");
+        // Safety: Item created in GN Scope item collector is heap-allocated, pinned,
         // and lives for session.
-        let mut cxx = unsafe { std::pin::Pin::new_unchecked(target_non_null.as_mut()) };
+        let mut cxx = unsafe { std::pin::Pin::new_unchecked(item_non_null.as_mut()) };
         let current_toolchain = types::EvalContext::current_toolchain(self);
         for attr in &attrs {
             for (label, toolchain) in attr.dependencies(current_toolchain) {
@@ -236,10 +228,10 @@ impl attr::traits::EvalContextAttrExt for EvalContext {
                 );
             }
         }
-        // Safety: `create_target` was called with `init_rust = false`, leaving
+        // Safety: `create_item` was called with `init_rust = false`, leaving
         // `rust_target_storage_` uninitialized after already pushing the
-        // `Target` into the scope's item collector. There must be no early
-        // returns between `create_target()` and `std::ptr::write()`, or `~Item()` would drop
+        // `Item` into the scope's item collector. There must be no early
+        // returns between `create_item()` and `std::ptr::write()`, or `~Item()` would drop
         // uninitialized storage.
         unsafe {
             std::ptr::write(

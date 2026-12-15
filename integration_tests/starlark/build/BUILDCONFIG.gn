@@ -4,7 +4,7 @@
 
 set_default_toolchain("//build/toolchain:gcc")
 
-load("//:override.scl", "static_library", "executable")
+load("//:override.scl", "config", "executable", "static_library")
 
 template("static_library") {
   target("static_library", target_name) {
