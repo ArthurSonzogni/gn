@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <set>
 #include <string>
+#include <vector>
 
 #include "base/logging.h"
 #include "gn/label.h"
@@ -63,6 +64,9 @@ class Item {
 
   // Returns this item's own ConfigValues if it has any, or nullptr otherwise.
   virtual const ConfigValues* GetOwnConfigValues() const;
+
+  // Returns this item's configs vector if it has any, or nullptr otherwise.
+  virtual const std::vector<LabelConfigPair>* GetConfigs() const;
 
   // Returns a name like "target" or "config" for the type of item this is, to
   // be used in logging and error messages.

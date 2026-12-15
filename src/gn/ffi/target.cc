@@ -23,6 +23,11 @@ const Session& item_session(const Item& item) {
   return item.settings()->build_settings()->starlark_session();
 }
 
+const std::vector<LabelConfigPair>& target_public_configs(
+    const Target& target) {
+  return target.public_configs().vector();
+}
+
 Item* create_item(Scope& scope,
                   ParseNodePtr origin,
                   rust::Str name,
@@ -59,6 +64,11 @@ const Item& label_item_pair_item(const LabelItemPair& pair) {
 }
 
 const Item& label_target_pair_item(const LabelTargetPair& pair) {
+  DCHECK(pair.ptr);
+  return *pair.ptr;
+}
+
+const Item& label_config_pair_item(const LabelConfigPair& pair) {
   DCHECK(pair.ptr);
   return *pair.ptr;
 }

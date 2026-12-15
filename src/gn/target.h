@@ -101,6 +101,9 @@ class Target : public Item {
   const ConfigValues* GetOwnConfigValues() const override {
     return &config_values();
   }
+  const std::vector<LabelConfigPair>* GetConfigs() const override {
+    return &configs_.vector();
+  }
 
   // NOTE: This calls OnResolvedWithoutChecks followed by
   // RunChecksAfterResolution.
@@ -331,6 +334,7 @@ class Target : public Item {
   // resolved, this will also list all-dependent and public configs.
   const UniqueVector<LabelConfigPair>& configs() const { return configs_; }
   UniqueVector<LabelConfigPair>& configs() { return configs_; }
+  size_t direct_configs_size() const { return direct_configs_size_; }
 
   // List of configs that all dependencies (direct and indirect) of this
   // target get. These configs are not added to this target. Note that due
@@ -348,6 +352,9 @@ class Target : public Item {
     return public_configs_;
   }
   UniqueVector<LabelConfigPair>& public_configs() { return public_configs_; }
+  size_t direct_public_configs_size() const {
+    return direct_public_configs_size_;
+  }
 
   // Dependencies that can include files from this target.
   const std::set<Label>& allow_circular_includes_from() const {
@@ -614,6 +621,8 @@ class Target : public Item {
   UniqueVector<LabelConfigPair> configs_;
   UniqueVector<LabelConfigPair> all_dependent_configs_;
   UniqueVector<LabelConfigPair> public_configs_;
+  size_t direct_configs_size_ = 0;
+  size_t direct_public_configs_size_ = 0;
 
   std::set<Label> allow_circular_includes_from_;
 

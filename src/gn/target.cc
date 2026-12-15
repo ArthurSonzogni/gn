@@ -605,6 +605,9 @@ bool Target::OnResolvedWithoutChecks(Err* err) {
 
   info_.emplace(this);
 
+  direct_configs_size_ = configs_.size();
+  direct_public_configs_size_ = public_configs_.size();
+
   // Copy this target's own dependent and public configs to the list of configs
   // applying to it.
   configs_.Append(all_dependent_configs_.begin(), all_dependent_configs_.end());

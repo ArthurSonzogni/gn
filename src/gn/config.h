@@ -34,6 +34,9 @@ class Config : public Item {
   const ConfigValues* GetOwnConfigValues() const override {
     return &own_values_;
   }
+  const std::vector<LabelConfigPair>* GetConfigs() const override {
+    return &configs_.vector();
+  }
   bool OnResolved(Err* err) override;
 
   // The values set directly on this config. This will not contain data from

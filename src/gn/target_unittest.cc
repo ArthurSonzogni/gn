@@ -426,11 +426,15 @@ TEST_F(TargetTest, PublicConfigs) {
   TestTarget dest(setup, "//a:a", Target::SOURCE_SET);
   dest.public_configs().push_back(LabelConfigPair(&pub_config));
   ASSERT_TRUE(dest.OnResolved(&err));
+  EXPECT_EQ(0u, dest.direct_configs_size());
+  EXPECT_EQ(1u, dest.direct_public_configs_size());
 
   // This target has a public dependency on dest.
   TestTarget pub(setup, "//a:pub", Target::SOURCE_SET);
   pub.public_deps().push_back(LabelTargetPair(&dest));
   ASSERT_TRUE(pub.OnResolved(&err));
+  ASSERT_EQ(1u, pub.public_configs().size());
+  EXPECT_EQ(0u, pub.direct_public_configs_size());
 
   // Depending on the target with the public dependency should forward dest's
   // to the current target.
@@ -438,6 +442,7 @@ TEST_F(TargetTest, PublicConfigs) {
   dep_on_pub.private_deps().push_back(LabelTargetPair(&pub));
   ASSERT_TRUE(dep_on_pub.OnResolved(&err));
   ASSERT_EQ(1u, dep_on_pub.configs().size());
+  EXPECT_EQ(0u, dep_on_pub.direct_configs_size());
   EXPECT_EQ(&pub_config, dep_on_pub.configs()[0].ptr);
 
   // Libs have special handling, check that they were forwarded from the
