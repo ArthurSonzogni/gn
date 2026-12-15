@@ -1,8 +1,8 @@
 //:actions
 //:config:
-  ConfigInfo(defines = ["FOO=BAR"], cflags = [])
+  ConfigInfo(label = Label("//:config"), configs = [Label("//:sub_config")], public_configs = [], cflags = [], defines = ["FOO=BAR"])
 //:custom_shared:
-  ConfigInfo(defines = ["CUSTOM_DEFINE=1"], cflags = [])
+  ConfigInfo(label = Label("//:custom_shared"), configs = [Label("//:config")], public_configs = [Label("//:sub_config")], cflags = [], defines = ["CUSTOM_DEFINE=1"])
   GnInputsInfo(files = {"*.o": depset([File("../first.txt")]), "*.so": depset([File("../second.txt")])})
 //:empty
 //:filegroup
@@ -15,5 +15,5 @@
   GnInputsInfo(files = {"*.o": depset([File("../first.txt")])})
 //:pool
 //:sub_config:
-  ConfigInfo(defines = [], cflags = ["--sub"])
+  ConfigInfo(label = Label("//:sub_config"), configs = [], public_configs = [], cflags = ["--sub"], defines = [])
 //:first.txt

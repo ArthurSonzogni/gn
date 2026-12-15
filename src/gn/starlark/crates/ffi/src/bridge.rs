@@ -241,6 +241,11 @@ mod dummy {
         /// `pair.ptr` must be non-null (the dependency must already be resolved).
         unsafe fn label_target_pair_item(pair: &LabelTargetPair) -> &'static CxxItem;
 
+        type LabelConfigPair;
+        /// # Safety
+        /// `pair.ptr` must be non-null (the config must already be resolved).
+        unsafe fn label_config_pair_item(pair: &LabelConfigPair) -> &'static CxxItem;
+
         type ConfigValues;
         fn arflags(self: &ConfigValues) -> &CxxVector<CxxString>;
         fn asmflags(self: &ConfigValues) -> &CxxVector<CxxString>;
@@ -264,12 +269,15 @@ mod dummy {
         fn item_session(item: &CxxItem) -> &Session;
         #[rust_name = "get_own_config_values_cxx"]
         fn GetOwnConfigValues(self: &CxxItem) -> *const ConfigValues;
+        #[rust_name = "get_configs_cxx"]
+        fn GetConfigs(self: &CxxItem) -> *const CxxVector<LabelConfigPair>;
         #[rust_name = "as_target_cxx"]
         fn AsTarget(self: &CxxItem) -> *const CxxTarget;
         fn rust_target(self: &CxxItem) -> &'static Target;
         #[rust_name = "settings_cxx"]
         fn settings(self: &CxxItem) -> *const Settings;
         fn starlark_deps(self: &CxxItem) -> &CxxVector<LabelItemPair>;
+
         // Safety comment is dropped in cxx macro expansion.
         #[allow(clippy::missing_safety_doc)]
         /// Safety: must be called at most once per item, and the caller must
@@ -294,6 +302,9 @@ mod dummy {
         type Target;
         fn private_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
         fn public_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
+        fn target_public_configs(target: &CxxTarget) -> &CxxVector<LabelConfigPair>;
+        fn direct_configs_size(self: &CxxTarget) -> usize;
+        fn direct_public_configs_size(self: &CxxTarget) -> usize;
         fn all_headers_public(self: &CxxTarget) -> bool;
         fn sources(self: &CxxTarget) -> &CxxVector<SourceFile>;
         fn public_headers(self: &CxxTarget) -> &CxxVector<SourceFile>;

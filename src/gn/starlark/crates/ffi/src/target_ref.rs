@@ -46,6 +46,13 @@ impl TargetRef {
         unsafe { self.0.get_own_config_values_cxx().as_ref() }
     }
 
+    /// Returns the item's `configs` list if it is a target or config.
+    fn configs(&self) -> Option<&cxx::CxxVector<crate::bridge::LabelConfigPair>> {
+        // Safety: `GetConfigs()` returns either null or a valid vector
+        // pointer with the same lifetime as `self`.
+        unsafe { self.0.get_configs_cxx().as_ref() }
+    }
+
     /// Returns the evaluated rule result, lazily evaluating built-in targets on demand.
     pub fn evaluated(
         &self,
@@ -217,6 +224,20 @@ impl types::TargetRef for TargetRef {
         };
         let mut slots = BuiltinSlots::new(output_type);
         let settings = self.settings();
+        // In C++, OnResolved expands the depset of configs into the vector.
+        // ctx.attr.[public_]configs should only contain the *direct* ones, so we limit it to only
+        // the first $limit ones (since the local ones always come first)
+        let alloc_configs = |configs: &cxx::CxxVector<crate::bridge::LabelConfigPair>,
+                             limit: usize| {
+            heap.alloc(
+                configs
+                    .iter()
+                    .take(limit)
+                    // Safety: Builder resolves configs before rule evaluation.
+                    .map(|config| heap.alloc(unsafe { config.to_rust() }))
+                    .collect::<Vec<_>>(),
+            )
+        };
         if let Some(cxx_target) = self.as_target() {
             slots.fill_files(BuiltinAttr::Sources, || {
                 heap.alloc(if cxx_target.all_headers_public() {
@@ -268,6 +289,21 @@ impl types::TargetRef for TargetRef {
                         // Safety: Builder resolves `public_deps` before rule evaluation.
                         .map(|target| heap.alloc(unsafe { target.to_rust() }))
                         .collect::<Vec<_>>(),
+                )
+            });
+            slots.fill_attr(BuiltinAttr::PublicConfigs, || {
+                alloc_configs(
+                    crate::bridge::target_public_configs(cxx_target),
+                    cxx_target.direct_public_configs_size(),
+                )
+            });
+        }
+        if let Some(configs) = self.configs() {
+            slots.fill_attr(BuiltinAttr::Configs, || {
+                alloc_configs(
+                    configs,
+                    self.as_target()
+                        .map_or_else(|| configs.len(), |t| t.direct_configs_size()),
                 )
             });
         }
@@ -393,5 +429,17 @@ impl crate::bridge::LabelTargetPair {
     pub(crate) unsafe fn to_rust(&self) -> TargetRef {
         // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
         TargetRef(unsafe { crate::bridge::label_target_pair_item(self) })
+    }
+}
+
+impl crate::bridge::LabelConfigPair {
+    /// Returns the resolved config as a `TargetRef`.
+    ///
+    /// # Safety
+    /// Must only be called after `Builder` has resolved this config so
+    /// `self.ptr` is non-null.
+    pub(crate) unsafe fn to_rust(&self) -> TargetRef {
+        // Safety: Caller guarantees this pair is resolved (`ptr` is non-null).
+        TargetRef(unsafe { crate::bridge::label_config_pair_item(self) })
     }
 }

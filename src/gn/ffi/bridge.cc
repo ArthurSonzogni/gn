@@ -1092,6 +1092,7 @@ using Label = ::Label;
 using SourceFile = ::SourceFile;
 using LabelItemPair = ::LabelItemPair;
 using LabelTargetPair = ::LabelTargetPair;
+using LabelConfigPair = ::LabelConfigPair;
 using ConfigValues = ::ConfigValues;
 using Item = ::Item;
 using Target = ::Target;
@@ -1309,6 +1310,11 @@ bool cxxbridge1$196$SourceFile$is_header(::SourceFile const &self) noexcept {
   return &label_target_pair_item$(pair);
 }
 
+::Item const *cxxbridge1$196$label_config_pair_item(::LabelConfigPair const &pair) noexcept {
+  ::Item const &(*label_config_pair_item$)(::LabelConfigPair const &) = ::label_config_pair_item;
+  return &label_config_pair_item$(pair);
+}
+
 void cxxbridge1$196$ConfigValues$arflags(::ConfigValues const &self, ::std::vector<::std::string> const **return$) noexcept {
   ::std::vector<::std::string> const &(::ConfigValues::*arflags$)() const = &::ConfigValues::arflags;
   new (return$) ::std::vector<::std::string> const *(&(self.*arflags$)());
@@ -1399,6 +1405,11 @@ void cxxbridge1$196$item_session(::Item const &item, ::Session const **return$) 
   return (self.*get_own_config_values_cxx$)();
 }
 
+::std::vector<::LabelConfigPair> const *cxxbridge1$196$Item$get_configs_cxx(::Item const &self) noexcept {
+  ::std::vector<::LabelConfigPair> const *(::Item::*get_configs_cxx$)() const = &::Item::GetConfigs;
+  return (self.*get_configs_cxx$)();
+}
+
 ::Target const *cxxbridge1$196$Item$as_target_cxx(::Item const &self) noexcept {
   ::Target const *(::Item::*as_target_cxx$)() const = &::Item::AsTarget;
   return (self.*as_target_cxx$)();
@@ -1442,6 +1453,21 @@ void cxxbridge1$196$Target$private_deps(::Target const &self, ::std::vector<::La
 void cxxbridge1$196$Target$public_deps(::Target const &self, ::std::vector<::LabelTargetPair> const **return$) noexcept {
   ::std::vector<::LabelTargetPair> const &(::Target::*public_deps$)() const = &::Target::public_deps;
   new (return$) ::std::vector<::LabelTargetPair> const *(&(self.*public_deps$)());
+}
+
+void cxxbridge1$196$target_public_configs(::Target const &target, ::std::vector<::LabelConfigPair> const **return$) noexcept {
+  ::std::vector<::LabelConfigPair> const &(*target_public_configs$)(::Target const &) = ::target_public_configs;
+  new (return$) ::std::vector<::LabelConfigPair> const *(&target_public_configs$(target));
+}
+
+::std::size_t cxxbridge1$196$Target$direct_configs_size(::Target const &self) noexcept {
+  ::std::size_t (::Target::*direct_configs_size$)() const = &::Target::direct_configs_size;
+  return (self.*direct_configs_size$)();
+}
+
+::std::size_t cxxbridge1$196$Target$direct_public_configs_size(::Target const &self) noexcept {
+  ::std::size_t (::Target::*direct_public_configs_size$)() const = &::Target::direct_public_configs_size;
+  return (self.*direct_public_configs_size$)();
 }
 
 bool cxxbridge1$196$Target$all_headers_public(::Target const &self) noexcept {
@@ -1795,6 +1821,40 @@ void cxxbridge1$unique_ptr$Err$raw(::std::unique_ptr<::Err> *ptr, ::std::unique_
 }
 void cxxbridge1$unique_ptr$Err$drop(::std::unique_ptr<::Err> *ptr) noexcept {
   ::rust::deleter_if<::rust::detail::is_complete<::Err>::value>{}(ptr);
+}
+
+::std::vector<::LabelConfigPair> *cxxbridge1$std$vector$LabelConfigPair$new() noexcept {
+  return new ::std::vector<::LabelConfigPair>();
+}
+::std::size_t cxxbridge1$std$vector$LabelConfigPair$size(::std::vector<::LabelConfigPair> const &s) noexcept {
+  return s.size();
+}
+::std::size_t cxxbridge1$std$vector$LabelConfigPair$capacity(::std::vector<::LabelConfigPair> const &s) noexcept {
+  return s.capacity();
+}
+::LabelConfigPair *cxxbridge1$std$vector$LabelConfigPair$get_unchecked(::std::vector<::LabelConfigPair> *s, ::std::size_t pos) noexcept {
+  return &(*s)[pos];
+}
+bool cxxbridge1$std$vector$LabelConfigPair$reserve(::std::vector<::LabelConfigPair> *s, ::std::size_t new_cap) noexcept {
+  return ::rust::if_move_constructible<::LabelConfigPair>::reserve(*s, new_cap);
+}
+static_assert(::rust::detail::is_complete<::std::remove_extent<::std::vector<::LabelConfigPair>>::type>::value, "definition of `::std::vector<::LabelConfigPair>` is required");
+static_assert(sizeof(::std::unique_ptr<::std::vector<::LabelConfigPair>>) == sizeof(void *), "");
+static_assert(alignof(::std::unique_ptr<::std::vector<::LabelConfigPair>>) == alignof(void *), "");
+void cxxbridge1$unique_ptr$std$vector$LabelConfigPair$null(::std::unique_ptr<::std::vector<::LabelConfigPair>> *ptr) noexcept {
+  ::new (ptr) ::std::unique_ptr<::std::vector<::LabelConfigPair>>();
+}
+void cxxbridge1$unique_ptr$std$vector$LabelConfigPair$raw(::std::unique_ptr<::std::vector<::LabelConfigPair>> *ptr, ::std::unique_ptr<::std::vector<::LabelConfigPair>>::pointer raw) noexcept {
+  ::new (ptr) ::std::unique_ptr<::std::vector<::LabelConfigPair>>(raw);
+}
+::std::unique_ptr<::std::vector<::LabelConfigPair>>::element_type const *cxxbridge1$unique_ptr$std$vector$LabelConfigPair$get(::std::unique_ptr<::std::vector<::LabelConfigPair>> const &ptr) noexcept {
+  return ptr.get();
+}
+::std::unique_ptr<::std::vector<::LabelConfigPair>>::pointer cxxbridge1$unique_ptr$std$vector$LabelConfigPair$release(::std::unique_ptr<::std::vector<::LabelConfigPair>> &ptr) noexcept {
+  return ptr.release();
+}
+void cxxbridge1$unique_ptr$std$vector$LabelConfigPair$drop(::std::unique_ptr<::std::vector<::LabelConfigPair>> *ptr) noexcept {
+  ::rust::deleter_if<::rust::detail::is_complete<::std::vector<::LabelConfigPair>>::value>{}(ptr);
 }
 
 ::std::vector<::LabelItemPair> *cxxbridge1$std$vector$LabelItemPair$new() noexcept {

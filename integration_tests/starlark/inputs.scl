@@ -14,8 +14,11 @@ def _custom_shared_library_impl(ctx):
   providers = ctx.super()
   providers.extend([
     ConfigInfo(
-      defines = ctx.attr.defines,
+      label = ctx.label,
+      configs = [c[ConfigInfo].label for c in ctx.attr.configs],
+      public_configs = [c[ConfigInfo].label for c in ctx.attr.public_configs],
       cflags = ctx.attr.cflags,
+      defines = ctx.attr.defines,
     ),
     GnInputsInfo(files = {
       "*.o": depset([ctx.file.compile_input]),

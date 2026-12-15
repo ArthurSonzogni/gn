@@ -10,7 +10,15 @@ load(
     _static_library = "static_library",
 )
 
-ConfigInfo = provider(fields = ["defines", "cflags"])
+ConfigInfo = provider(fields = [
+    "label",
+    # Configs and public_configs are *lists of labels*, not depsets of ConfigInfo
+    # This would be bad in real code, but it's great for integration tests.
+    "configs",
+    "public_configs",
+    "cflags",
+    "defines",
+])
 
 def _cc_impl(ctx):
     providers = ctx.super()
@@ -51,10 +59,13 @@ def _config_impl(ctx):
     )
     return [
         ConfigInfo(
-        defines = ctx.attr.defines,
-        cflags = ctx.attr.cflags,
-    ),
-        DefaultInfo(files = depset([out, out2]))
+            label = ctx.label,
+            configs = [c[ConfigInfo].label for c in ctx.attr.configs],
+            public_configs = [],
+            cflags = ctx.attr.cflags,
+            defines = ctx.attr.defines,
+        ),
+        DefaultInfo(files = depset([out, out2])),
     ]
 
 config = rule(

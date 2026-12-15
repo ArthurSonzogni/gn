@@ -1015,6 +1015,7 @@ using Label = ::Label;
 using SourceFile = ::SourceFile;
 using LabelItemPair = ::LabelItemPair;
 using LabelTargetPair = ::LabelTargetPair;
+using LabelConfigPair = ::LabelConfigPair;
 using ConfigValues = ::ConfigValues;
 using Item = ::Item;
 using Target = ::Target;
