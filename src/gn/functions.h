@@ -14,6 +14,7 @@
 #include "gn/err.h"
 
 class BlockNode;
+class Config;
 class FunctionCallNode;
 class Label;
 class ListNode;
@@ -105,6 +106,13 @@ Value RunConfig(const FunctionCallNode* function,
                 const std::vector<Value>& args,
                 Scope* block_scope,
                 Err* err);
+
+// Creates a Config populated from `scope` and owned by `scope`'s item
+// collector. Returns nullptr with `err` set on failure.
+Config* CreateConfig(const FunctionCallNode* function,
+                     std::string_view name,
+                     Scope* scope,
+                     Err* err);
 
 extern const char kCopy[];
 extern const char kCopy_HelpShort[];

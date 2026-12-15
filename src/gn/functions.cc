@@ -395,19 +395,18 @@ Example
   }
 )";
 
-Value RunConfig(const FunctionCallNode* function,
-                const std::vector<Value>& args,
-                Scope* scope,
-                Err* err) {
+Config* CreateConfig(const FunctionCallNode* function,
+                     std::string_view name,
+                     Scope* scope,
+                     Err* err) {
   NonNestableBlock non_nestable(scope, function, "config");
   if (!non_nestable.Enter(err))
-    return Value();
+    return nullptr;
 
-  if (!EnsureSingleStringArg(function, args, err) ||
-      !EnsureNotProcessingImport(function, scope, err))
-    return Value();
+  if (!EnsureNotProcessingImport(function, scope, err))
+    return nullptr;
 
-  Label label(MakeLabelForScope(scope, function, args[0].string_value()));
+  Label label(MakeLabelForScope(scope, function, std::string(name)));
 
   if (g_scheduler->verbose_logging())
     g_scheduler->Log("Defining config", label.GetUserVisibleName(true));
@@ -417,14 +416,14 @@ Value RunConfig(const FunctionCallNode* function,
       scope->settings(), label, scope->CollectBuildDependencyFiles());
   config->set_defined_from(function);
   if (!Visibility::FillItemVisibility(config.get(), scope, err))
-    return Value();
+    return nullptr;
 
   // Fill the flags and such.
   const SourceDir& input_dir = scope->GetSourceDir();
   ConfigValuesGenerator gen(&config->own_values(), scope, input_dir, err);
   gen.Run();
   if (err->has_error())
-    return Value();
+    return nullptr;
 
   // Read sub-configs.
   const Value* configs_value = scope->GetValue(variables::kConfigs, true);
@@ -435,16 +434,26 @@ Value RunConfig(const FunctionCallNode* function,
                               err);
   }
   if (err->has_error())
-    return Value();
+    return nullptr;
 
   // Save the generated item.
   Scope::ItemVector* collector = scope->GetItemCollector();
   if (!collector) {
     *err = Err(function, "Can't define a config in this context.");
-    return Value();
+    return nullptr;
   }
+  Config* result = config.get();
   collector->push_back(std::move(config));
+  return result;
+}
 
+Value RunConfig(const FunctionCallNode* function,
+                const std::vector<Value>& args,
+                Scope* scope,
+                Err* err) {
+  if (!EnsureSingleStringArg(function, args, err))
+    return Value();
+  CreateConfig(function, args[0].string_value(), scope, err);
   return Value();
 }
 
