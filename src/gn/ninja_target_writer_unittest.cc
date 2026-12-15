@@ -769,10 +769,13 @@ TEST(NinjaTargetWriter, HardDeps) {
         SubstitutionList::MakeForTest(output.c_str());
     return target;
   };
-  auto make_source_set = [&](const std::string& name) {
+  auto make_source_set = [&](const std::string& name,
+                             bool all_headers_public = true) {
     auto target = std::make_unique<Target>(
         setup.settings(), Label(SourceDir("//foo/"), name), Target::SOURCE_SET);
     target->visibility().SetPublic();
+    if (all_headers_public)
+      target->set_all_headers_public();
     target->sources().push_back(SourceFile("//foo/source.cc"));
     target->source_types_used().Set(SourceFile::SOURCE_CPP);
     target->SetToolchain(setup.toolchain());
@@ -855,8 +858,7 @@ TEST(NinjaTargetWriter, HardDeps) {
   }
 
   // Binary targets without public headers don't forward their hard deps.
-  auto no_public_headers = make_source_set("no_public_headers");
-  no_public_headers->set_all_headers_public(false);
+  auto no_public_headers = make_source_set("no_public_headers", false);
   no_public_headers->private_deps().push_back(LabelTargetPair(action1.get()));
   no_public_headers->private_deps().push_back(LabelTargetPair(action2.get()));
   ASSERT_TRUE(no_public_headers->OnResolved(&err));

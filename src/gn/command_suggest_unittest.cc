@@ -200,7 +200,6 @@ TEST_F(SuggestTest, ResolveFileName) {
       Label(SourceDir("//"), "explicit", current_toolchain.dir(),
             current_toolchain.name()),
       Target::SOURCE_SET);
-  explicit_target.set_all_headers_public(false);
   explicit_target.sources().push_back(SourceFile("//private.h"));
   explicit_target.public_headers().push_back(SourceFile("//public.h"));
   explicit_target.public_headers().push_back(
@@ -211,7 +210,7 @@ TEST_F(SuggestTest, ResolveFileName) {
       Label(SourceDir("//"), "implicit", default_toolchain.dir(),
             default_toolchain.name()),
       Target::SOURCE_SET);
-  implicit_target.set_all_headers_public(true);
+  implicit_target.set_all_headers_public();
   implicit_target.sources().push_back(SourceFile("//implicit_public.h"));
   implicit_target.sources().push_back(SourceFile("//private.cc"));
 
@@ -251,7 +250,7 @@ TEST_F(SuggestTest, ResolveFileName) {
             current_toolchain.name()),
       Target::SOURCE_SET);
   included_target.SetToolchain(setup_scope.toolchain());
-  included_target.set_all_headers_public(true);
+  included_target.set_all_headers_public();
   included_target.sources().push_back(SourceFile("//include_dir/my_header.h"));
   ASSERT_TRUE(included_target.OnResolvedWithoutChecks(&resolve_err));
 
@@ -260,7 +259,7 @@ TEST_F(SuggestTest, ResolveFileName) {
                         current_toolchain.name()),
                   Target::SOURCE_SET);
   consumer.SetToolchain(setup_scope.toolchain());
-  consumer.set_all_headers_public(true);
+  consumer.set_all_headers_public();
   consumer.public_headers().push_back(
       SourceFile("//out/Debug/generated_file.h"));
   consumer.config_values().include_dirs().push_back(
@@ -572,7 +571,6 @@ TEST_F(SuggestTest, OutputSuggestions) {
 
   auto private_target =
       create_target("private_target", Target::SOURCE_SET, [&](Target* t) {
-        t->set_all_headers_public(false);
         t->sources().push_back(SourceFile("//private_target.h"));
         t->visibility().SetPublic();
       });

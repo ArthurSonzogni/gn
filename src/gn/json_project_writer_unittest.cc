@@ -81,7 +81,7 @@ TEST_F(JSONWriter, ActionWithResponseFile) {
 
          },
          "outputs": [ "//out/Debug/output1.out" ],
-         "public": "*",
+         "public": [  ],
          "response_file_contents": [ "-j", "3" ],
          "script": "//foo/script.py",
          "sources": [ "//foo/source1.txt" ],
@@ -286,6 +286,7 @@ TEST_F(JSONWriter, RustTarget) {
   Target target(setup.settings(), Label(SourceDir("//foo/"), "bar"),
                 Target::RUST_LIBRARY);
   target.visibility().SetPublic();
+  target.set_all_headers_public();
   SourceFile lib("//foo/lib.rs");
   target.sources().push_back(lib);
   target.source_types_used().Set(SourceFile::SOURCE_RS);
@@ -584,7 +585,7 @@ TEST_F(JSONWriter, ForEachWithResponseFile) {
          },
          "output_patterns": [ "//out/Debug/{{source_name_part}}.out" ],
          "outputs": [ "//out/Debug/input1.out" ],
-         "public": "*",
+         "public": [  ],
          "response_file_contents": [ "-j", "{{source_name_part}}" ],
          "script": "//foo/script.py",
          "source_outputs": {
@@ -873,7 +874,7 @@ TEST_F(JSONWriter, GroupWithData) {
          "metadata": {
 
          },
-         "public": "*",
+         "public": [  ],
          "testonly": false,
          "toolchain": "",
          "type": "group",

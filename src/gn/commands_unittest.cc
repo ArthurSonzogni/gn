@@ -296,7 +296,6 @@ TEST_F(CommandsGenTest, InvalidGeneratedInputErrors) {
 
   TestTarget combined(setup, "//c:combined", Target::SOURCE_SET);
   combined.set_check_includes_strict(true);
-  combined.set_all_headers_public(false);
   combined.public_headers().emplace_back("//out/Debug/missing.h");
   combined.public_headers().emplace_back("//out/Debug/z.h");
   combined.public_headers().emplace_back("//out/Debug/a.h");
@@ -317,6 +316,7 @@ TEST_F(CommandsGenTest, InvalidGeneratedInputErrors) {
   ASSERT_TRUE(multi_tc_alt.OnResolved(&err));
 
   TestTarget multi_tc_default(setup, "//e:multi_tc", Target::SOURCE_SET);
+  multi_tc_default.set_all_headers_public();
   multi_tc_default.set_check_includes_strict(true);
   multi_tc_default.sources().emplace_back("//out/Debug/alt/alt.h");
   ASSERT_TRUE(multi_tc_default.OnResolved(&err));

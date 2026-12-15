@@ -982,7 +982,6 @@ TEST_F(TargetTest, GeneratedInputs) {
   TestTarget strict_priv_header(setup, "//foo:strict_priv_header",
                                 Target::SOURCE_SET);
   strict_priv_header.set_check_includes_strict(true);
-  strict_priv_header.set_all_headers_public(false);
   strict_priv_header.sources().push_back(generated_header);
   strict_priv_header.private_deps().push_back(LabelTargetPair(&generator));
   EXPECT_TRUE(strict_priv_header.OnResolved(&err)) << err.message();
@@ -991,7 +990,6 @@ TEST_F(TargetTest, GeneratedInputs) {
   TestTarget strict_public_header(setup, "//foo:strict_public_header",
                                   Target::SOURCE_SET);
   strict_public_header.set_check_includes_strict(true);
-  strict_public_header.set_all_headers_public(false);
   strict_public_header.public_headers().push_back(generated_header);
   strict_public_header.private_deps().push_back(LabelTargetPair(&generator));
   EXPECT_TRUE(strict_public_header.OnResolved(&err)) << err.message();
@@ -1001,6 +999,7 @@ TEST_F(TargetTest, GeneratedInputs) {
   scheduler().ClearUnknownGeneratedInputsAndWrittenFiles();
 
   TestTarget strict_cursor(setup, "//foo:strict_cursor", Target::SOURCE_SET);
+  strict_cursor.set_all_headers_public();
   strict_cursor.set_check_includes_strict(true);
   strict_cursor.sources().push_back(generated_file);
   strict_cursor.sources().push_back(generated_header);
@@ -1043,7 +1042,6 @@ TEST_F(TargetTest, GeneratedInputsLegacyCompatibilityLevel) {
   TestTarget skip_public_header(setup, "//foo:skip_public_header",
                                 Target::SOURCE_SET);
   skip_public_header.set_check_includes_strict(true);
-  skip_public_header.set_all_headers_public(false);
   skip_public_header.public_headers().push_back(generated_header);
   EXPECT_TRUE(skip_public_header.OnResolved(&err)) << err.message();
   EXPECT_TRUE(scheduler().GetUnknownGeneratedInputs().empty());
@@ -1076,7 +1074,6 @@ TEST_F(TargetTest, GeneratedInputsLegacyCompatibilityLevel) {
   TestTarget missing_both_header(setup, "//foo:missing_both_header",
                                  Target::SOURCE_SET);
   missing_both_header.set_check_includes_strict(true);
-  missing_both_header.set_all_headers_public(false);
   missing_both_header.public_headers().push_back(generated_header);
   missing_both_header.sources().push_back(generated_header);
   EXPECT_TRUE(missing_both_header.OnResolved(&err)) << err.message();

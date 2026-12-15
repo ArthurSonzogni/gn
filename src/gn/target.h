@@ -179,10 +179,10 @@ class Target : public Item {
   }
   SourceFileTypeSet& source_types_used() { return source_types_used_; }
 
-  // Set to true when all sources are public. This is the default. In this case
-  // the public headers list should be empty.
+  // Set to true when all sources should be treated as public.
+  // This is true when public is allowed, but not explicitly set.
   bool all_headers_public() const { return all_headers_public_; }
-  void set_all_headers_public(bool p) { all_headers_public_ = p; }
+  void set_all_headers_public() { all_headers_public_ = true; }
 
   // When all_headers_public is false, this is the list of public headers. It
   // could be empty which would mean no headers are public.
@@ -585,7 +585,7 @@ class Target : public Item {
   FileList sources_;
   SourceFileTypeSet source_types_used_;
   FileList public_inputs_;
-  bool all_headers_public_ = true;
+  bool all_headers_public_ = false;
   FileList public_headers_;
   bool check_includes_ = true;
   bool check_includes_strict_ = false;

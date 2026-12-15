@@ -887,6 +887,7 @@ TEST_F(NinjaRustBinaryTargetWriterTest, NonRustDeps) {
   Target csourceset(setup.settings(), Label(SourceDir("//baz/"), "sourceset"),
                     Target::SOURCE_SET);
   csourceset.visibility().SetPublic();
+  csourceset.set_all_headers_public();
   csourceset.sources().push_back(SourceFile("//baz/csourceset.cpp"));
   csourceset.source_types_used().Set(SourceFile::SOURCE_CPP);
   csourceset.SetToolchain(setup.toolchain());
@@ -1231,6 +1232,7 @@ TEST_F(NinjaRustBinaryTargetWriterTest, RlibHardDepsThroughNonRustSourceSet) {
   Target csourceset(setup.settings(), Label(SourceDir("//foo/"), "cpp"),
                     Target::SOURCE_SET);
   csourceset.visibility().SetPublic();
+  csourceset.set_all_headers_public();
   csourceset.sources().push_back(SourceFile("//foo/cpp.cc"));
   csourceset.source_types_used().Set(SourceFile::SOURCE_CPP);
   csourceset.public_deps().push_back(LabelTargetPair(&action));
@@ -1286,6 +1288,7 @@ TEST_F(NinjaRustBinaryTargetWriterTest, RlibDataDepsOnNonRustSourceSet) {
   Target csourceset(setup.settings(), Label(SourceDir("//foo/"), "cpp"),
                     Target::SOURCE_SET);
   csourceset.visibility().SetPublic();
+  csourceset.set_all_headers_public();
   csourceset.sources().push_back(SourceFile("//foo/cpp.cc"));
   csourceset.source_types_used().Set(SourceFile::SOURCE_CPP);
   csourceset.SetToolchain(setup.toolchain());

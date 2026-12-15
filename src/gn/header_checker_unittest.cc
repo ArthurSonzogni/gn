@@ -176,14 +176,13 @@ TEST_F(HeaderCheckerTest, CheckInclude) {
   // Add a header on B and say everything in B is public.
   SourceFile b_public("//b_public.h");
   b_.sources().push_back(b_public);
-  c_.set_all_headers_public(true);
+  b_.set_all_headers_public();
 
   // Add a public and private header on C.
   SourceFile c_public("//c_public.h");
   SourceFile c_private("//c_private.h");
   c_.sources().push_back(c_private);
   c_.public_headers().push_back(c_public);
-  c_.set_all_headers_public(false);
 
   // Create another toolchain.
   Settings other_settings(setup_.build_settings(), "other/");
@@ -459,7 +458,6 @@ TEST_F(HeaderCheckerTest, Friend) {
   // Add a private header on C.
   SourceFile c_private("//c_private.h");
   c_.sources().push_back(c_private);
-  c_.set_all_headers_public(false);
 
   // List A as a friend of C.
   Err err;
@@ -490,6 +488,7 @@ TEST_F(HeaderCheckerTest, CheckIncludesStrictTransitive) {
 
   SourceFile c_public("//c_public.h");
   c_.sources().push_back(c_public);
+  c_.set_all_headers_public();
 
   // Enable strict check on B.
   // This means A (which depends on B) can no longer transitively include C's
@@ -535,6 +534,7 @@ TEST_F(HeaderCheckerTest, CheckIncludesStrictPrivateInPublicHeader) {
 
   SourceFile b_public("//b_public.h");
   b_.sources().push_back(b_public);
+  b_.set_all_headers_public();
 
   // Set strict headers on A.
   a_.set_check_includes_strict(true);
@@ -576,7 +576,6 @@ TEST_F(HeaderCheckerTest, CheckIncludesStrictSameTargetPrivateHeader) {
   SourceFile a_public("//a_public.h");
   a_.sources().push_back(a_public);
   a_.public_headers().push_back(a_public);
-  a_.set_all_headers_public(false);
 
   // Re-resolve target.
   Err err;
@@ -671,14 +670,15 @@ TEST_F(HeaderCheckerTest, CheckIncludesStrictExceptions) {
   a_.sources().push_back(a_public);
   a_.sources().push_back(a_private);
   a_.public_headers().push_back(a_public);
-  a_.set_all_headers_public(false);
   a_.set_check_includes_strict(true);
 
   SourceFile b_public("//b_public.h");
   b_.sources().push_back(b_public);
+  b_.set_all_headers_public();
 
   SourceFile c_public("//c_public.h");
   c_.sources().push_back(c_public);
+  c_.set_all_headers_public();
   b_.set_check_includes_strict(true);
 
   SourceFile d_public("//d_public.h");
@@ -686,7 +686,6 @@ TEST_F(HeaderCheckerTest, CheckIncludesStrictExceptions) {
   d_.sources().push_back(d_public);
   d_.sources().push_back(d_private);
   d_.public_headers().push_back(d_public);
-  d_.set_all_headers_public(false);
   d_.set_check_includes_strict(true);
 
   Err err;

@@ -809,7 +809,6 @@ TEST_F(NinjaCBinaryTargetWriterTest, NoHardDepsToNoPublicHeaderTarget) {
   gen_obj.source_types_used().Set(SourceFile::SOURCE_CPP);
   gen_obj.visibility().SetPublic();
   gen_obj.private_deps().push_back(LabelTargetPair(&action));
-  gen_obj.set_all_headers_public(false);
   gen_obj.SetToolchain(setup.toolchain());
   ASSERT_TRUE(gen_obj.OnResolved(&err));
 
@@ -3378,7 +3377,6 @@ TEST_F(NinjaCBinaryTargetWriterTest, ModuleMapGeneration) {
   target.sources().push_back(SourceFile("//foo/source1.cc"));
   target.sources().push_back(SourceFile("//foo/private_header.h"));
   target.public_headers().push_back(SourceFile("//foo/public_header.h"));
-  target.set_all_headers_public(false);
   target.source_types_used().Set(SourceFile::SOURCE_CPP);
   target.set_module_type(kGeneratedTextualModulemap);
   target.SetToolchain(setup.toolchain());
@@ -3430,6 +3428,7 @@ TEST_F(NinjaCBinaryTargetWriterTest, ModuleMapGeneration) {
             setup.toolchain()->label().name()),
       Target::SOURCE_SET);
   target_no_public.visibility().SetPublic();
+  target_no_public.set_all_headers_public();
   target_no_public.sources().push_back(SourceFile("//foo/source1.cc"));
   target_no_public.sources().push_back(SourceFile("//foo/header1.h"));
   target_no_public.source_types_used().Set(SourceFile::SOURCE_CPP);
@@ -3511,7 +3510,6 @@ TEST_F(NinjaCBinaryTargetWriterTest, ModuleMapGeneration) {
   root.sources().push_back(SourceFile("//foo/root.cc"));
   root.sources().push_back(SourceFile("//foo/private_header.h"));
   root.public_headers().push_back(SourceFile("//foo/public_header.h"));
-  root.set_all_headers_public(false);
   root.source_types_used().Set(SourceFile::SOURCE_H);
   root.source_types_used().Set(SourceFile::SOURCE_CPP);
   root.public_deps().push_back(LabelTargetPair(&group_dep));

@@ -210,11 +210,10 @@ bool TargetGenerator::FillSources() {
 
 bool TargetGenerator::FillPublic() {
   const Value* value = scope_->GetValue(variables::kPublic, true);
-  if (!value)
+  if (!value) {
+    target_->set_all_headers_public();
     return true;
-
-  // If the public headers are defined, don't default to public.
-  target_->set_all_headers_public(false);
+  }
 
   Target::FileList dest_public;
   if (!ExtractListOfRelativeFiles(scope_->settings()->build_settings(), *value,
