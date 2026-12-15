@@ -249,36 +249,36 @@ mod dummy {
         fn rust_target(self: &CxxItem) -> &'static Target;
         #[rust_name = "settings_cxx"]
         fn settings(self: &CxxItem) -> *const Settings;
-
-        #[rust_name = "CxxTarget"]
-        type Target;
-        fn private_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
-        fn public_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
-        fn starlark_deps(self: &CxxTarget) -> &CxxVector<LabelItemPair>;
-        fn all_headers_public(self: &CxxTarget) -> bool;
-        fn sources(self: &CxxTarget) -> &CxxVector<SourceFile>;
-        fn public_headers(self: &CxxTarget) -> &CxxVector<SourceFile>;
-        fn computed_outputs(self: &CxxTarget) -> &CxxVector<OutputFile>;
+        fn starlark_deps(self: &CxxItem) -> &CxxVector<LabelItemPair>;
         // Safety comment is dropped in cxx macro expansion.
         #[allow(clippy::missing_safety_doc)]
         /// Safety: must be called at most once per item, and the caller must
         /// immediately initialize the returned storage before `~Item()` runs.
-        unsafe fn claim_rust_target_storage(self: Pin<&mut CxxTarget>) -> *mut Target;
-        fn rust_target_storage_size() -> usize;
+        unsafe fn claim_rust_target_storage(self: Pin<&mut CxxItem>) -> *mut Target;
         fn create_target(
             scope: Pin<&mut Scope>,
             origin: ParseNodePtr,
             name: &str,
             output_type: &str,
             err: Pin<&mut Err>,
-        ) -> *mut CxxTarget;
+        ) -> *mut CxxItem;
         fn register_dependency(
-            target: Pin<&mut CxxTarget>,
+            item: Pin<&mut CxxItem>,
             package: &str,
             name: &str,
             toolchain_package: &str,
             toolchain_name: &str,
         );
+
+        #[rust_name = "CxxTarget"]
+        type Target;
+        fn private_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
+        fn public_deps(self: &CxxTarget) -> &CxxVector<LabelTargetPair>;
+        fn all_headers_public(self: &CxxTarget) -> bool;
+        fn sources(self: &CxxTarget) -> &CxxVector<SourceFile>;
+        fn public_headers(self: &CxxTarget) -> &CxxVector<SourceFile>;
+        fn computed_outputs(self: &CxxTarget) -> &CxxVector<OutputFile>;
+        fn rust_target_storage_size() -> usize;
 
         type Settings;
         fn toolchain_label(self: &Settings) -> &Label;

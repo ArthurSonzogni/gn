@@ -281,12 +281,11 @@ impl attr::TargetAttrExt for TargetRef {
     }
 
     fn deps(&self) -> impl Iterator<Item = Self> + '_ {
-        self.as_target().into_iter().flat_map(|cxx| {
-            cxx.starlark_deps()
-                .iter()
-                // Safety: Builder resolves `starlark_deps` before rule evaluation.
-                .map(|pair| unsafe { pair.to_rust() })
-        })
+        self.0
+            .starlark_deps()
+            .iter()
+            // Safety: Builder resolves `starlark_deps` before rule evaluation.
+            .map(|pair| unsafe { pair.to_rust() })
     }
 }
 

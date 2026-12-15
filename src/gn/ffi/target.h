@@ -22,15 +22,15 @@ const Session& item_session(const Item& item);
 struct ParseNodePtr;
 
 // Creates and generates a new target in the given scope.
-Target* create_target(Scope& scope,
-                      ParseNodePtr origin,
-                      rust::Str name,
-                      rust::Str output_type,
-                      Err& err);
+Item* create_target(Scope& scope,
+                    ParseNodePtr origin,
+                    rust::Str name,
+                    rust::Str output_type,
+                    Err& err);
 
-// Enforces that `target` cannot be resolved until the item for the label has
+// Enforces that `item` cannot be resolved until the item for the label has
 // been resolved.
-void register_dependency(Target& target,
+void register_dependency(Item& item,
                          rust::Str package,
                          rust::Str name,
                          rust::Str toolchain_package,

@@ -93,6 +93,11 @@ void Builder::ItemDefined(std::unique_ptr<Item> item) {
 
   record->SetDefined(std::move(item));
 
+  if (!AddDeps(record, record->item()->starlark_deps(), &err)) {
+    g_scheduler->FailWithError(err);
+    return;
+  }
+
   // Do target-specific dependency setup. This will also schedule dependency
   // loads for targets that are required.
   switch (type) {
@@ -270,7 +275,6 @@ bool Builder::TargetDefined(BuilderRecord* record, Err* err) {
       !AddDeps(record, target->all_dependent_configs(), err) ||
       !AddDeps(record, target->public_configs(), err) ||
       !AddGenDeps(record, target->gen_deps(), err) ||
-      !AddDeps(record, target->starlark_deps(), err) ||
       !AddPoolDep(record, target, err) ||
       !AddToolchainDep(record, target, err) ||
       !AddValidationDeps(record, target->validations(), err))
@@ -575,13 +579,15 @@ void Builder::ScheduleItemLoadIfNecessary(BuilderRecord* record) {
 bool Builder::ResolveItem(BuilderRecord* record, Err* err) {
   DCHECK(record->can_resolve() && !record->is_resolved());
 
+  if (!ResolveDeps(&record->item()->starlark_deps(), err))
+    return false;
+
   if (record->type() == BuilderRecord::ITEM_TARGET) {
     Target* target = record->item()->AsTarget();
     // All deps must be resolved before OnResolved can be called.
     if (!ResolveDeps(&target->public_deps(), err) ||
         !ResolveDeps(&target->private_deps(), err) ||
         !ResolveDeps(&target->data_deps(), err) ||
-        !ResolveDeps(&target->starlark_deps(), err) ||
         !ResolveValidationDeps(&target->validations(), err) ||
         !ResolveConfigs(&target->configs(), err) ||
         !ResolveConfigs(&target->all_dependent_configs(), err) ||

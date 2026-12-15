@@ -21,11 +21,11 @@ const Session& item_session(const Item& item) {
   return item.settings()->build_settings()->starlark_session();
 }
 
-Target* create_target(Scope& scope,
-                      ParseNodePtr origin,
-                      rust::Str name,
-                      rust::Str output_type,
-                      Err& err) {
+Item* create_target(Scope& scope,
+                    ParseNodePtr origin,
+                    rust::Str name,
+                    rust::Str output_type,
+                    Err& err) {
   // Any targets created by rust should not set init_rust, because they will
   // fill it themselves afterwards.
   return TargetGenerator::GenerateTarget(
@@ -34,12 +34,12 @@ Target* create_target(Scope& scope,
       /*init_rust=*/false);
 }
 
-void register_dependency(Target& target,
+void register_dependency(Item& item,
                          rust::Str package,
                          rust::Str name,
                          rust::Str toolchain_package,
                          rust::Str toolchain_name) {
-  target.starlark_deps().emplace_back(
+  item.starlark_deps().emplace_back(
       Label(SourceDir(std::string_view(package)), std::string_view(name),
             SourceDir(std::string_view(toolchain_package)),
             std::string_view(toolchain_name)));

@@ -11,6 +11,7 @@
 
 #include "base/logging.h"
 #include "gn/label.h"
+#include "gn/label_ptr.h"
 #include "gn/source_file.h"
 #include "gn/visibility.h"
 
@@ -71,6 +72,14 @@ class Item {
 
   SourceFileSet& build_dependency_files() { return build_dependency_files_; }
 
+  // Dependencies only known to starlark.
+  // Ensures all of an item's starlark dependencies are resolved before itself,
+  // and must preserve both the exact traversal order of `Attr::dependencies()`
+  // and duplicate entries (never sorted or deduplicated), since
+  // `create_ctx_fields()` consumes it positionally.
+  const LabelItemVector& starlark_deps() const { return starlark_deps_; }
+  LabelItemVector& starlark_deps() { return starlark_deps_; }
+
   static constexpr size_t kRustTargetSize = 56;
 
   const FfiTarget& rust_target() const;
@@ -98,6 +107,7 @@ class Item {
 
   bool testonly_ = false;
   Visibility visibility_;
+  LabelItemVector starlark_deps_;
 
   // Stored on `Item` rather than `Target` because in starlark, a config /
   // toolchain is just a target with some custom providers that returns an empty
