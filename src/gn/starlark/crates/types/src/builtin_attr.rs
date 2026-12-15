@@ -208,6 +208,34 @@ impl OutputType {
             ) => true,
             // BundleDataTargetGenerator attributes.
             (Self::BundleData, BuiltinAttr::Sources) => true,
+            // ConfigValuesGenerator attributes.
+            (
+                Self::Executable
+                | Self::SharedLibrary
+                | Self::LoadableModule
+                | Self::StaticLibrary
+                | Self::SourceSet
+                | Self::Action
+                | Self::ActionForeach
+                | Self::RustLibrary
+                | Self::RustProcMacro
+                | Self::Config,
+                BuiltinAttr::Arflags
+                | BuiltinAttr::Asmflags
+                | BuiltinAttr::Cflags
+                | BuiltinAttr::CflagsC
+                | BuiltinAttr::CflagsCc
+                | BuiltinAttr::CflagsObjc
+                | BuiltinAttr::CflagsObjcc
+                | BuiltinAttr::Defines
+                | BuiltinAttr::Frameworks
+                | BuiltinAttr::WeakFrameworks
+                | BuiltinAttr::WeakLibraries
+                | BuiltinAttr::Ldflags
+                | BuiltinAttr::Rustflags
+                | BuiltinAttr::Rustenv
+                | BuiltinAttr::Swiftflags,
+            ) => true,
             // CopyTargetGenerator attributes.
             (Self::Copy, BuiltinAttr::Sources) => true,
             _ => false,
@@ -269,7 +297,7 @@ mod tests {
         assert!(OutputType::Executable.supports_attr(BuiltinAttr::PublicDeps));
         assert!(OutputType::Executable.supports_attr(BuiltinAttr::Sources));
         assert!(OutputType::Executable.supports_attr(BuiltinAttr::Public));
-        assert!(!OutputType::Executable.supports_attr(BuiltinAttr::Cflags));
+        assert!(OutputType::Executable.supports_attr(BuiltinAttr::Cflags));
         assert!(!OutputType::Executable.supports_attr(BuiltinAttr::Datadeps));
         assert!(OutputType::Executable.slot(BuiltinAttr::Datadeps).is_none());
 

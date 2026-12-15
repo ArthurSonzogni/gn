@@ -16,6 +16,7 @@
 #include "gn/visibility.h"
 
 class Config;
+class ConfigValues;
 class ParseNode;
 class Pool;
 class Settings;
@@ -59,6 +60,9 @@ class Item {
   virtual const Target* AsTarget() const;
   virtual Toolchain* AsToolchain();
   virtual const Toolchain* AsToolchain() const;
+
+  // Returns this item's own ConfigValues if it has any, or nullptr otherwise.
+  virtual const ConfigValues* GetOwnConfigValues() const;
 
   // Returns a name like "target" or "config" for the type of item this is, to
   // be used in logging and error messages.

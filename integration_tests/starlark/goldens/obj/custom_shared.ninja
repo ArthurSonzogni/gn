@@ -1,8 +1,8 @@
 starlark_cflags = -DFOO=bar
 starlark_ldflags = -Wl,-rpath=foo
-defines =
+defines = -DCUSTOM_DEFINE=1 -DFOO=BAR
 include_dirs = -I../global_include
-cflags =
+cflags = --sub --sub
 target_out_dir = obj
 target_output_name = libcustom_shared
 

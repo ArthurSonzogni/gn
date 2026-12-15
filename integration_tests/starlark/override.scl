@@ -10,7 +10,7 @@ load(
     _static_library = "static_library",
 )
 
-ConfigInfo = provider(fields = [])
+ConfigInfo = provider(fields = ["defines", "cflags"])
 
 def _cc_impl(ctx):
     providers = ctx.super()
@@ -50,7 +50,10 @@ def _config_impl(ctx):
         mnemonic = "CONFIG",
     )
     return [
-        ConfigInfo(),
+        ConfigInfo(
+        defines = ctx.attr.defines,
+        cflags = ctx.attr.cflags,
+    ),
         DefaultInfo(files = depset([out, out2]))
     ]
 

@@ -31,6 +31,9 @@ class Config : public Item {
   // Item implementation.
   Config* AsConfig() override;
   const Config* AsConfig() const override;
+  const ConfigValues* GetOwnConfigValues() const override {
+    return &own_values_;
+  }
   bool OnResolved(Err* err) override;
 
   // The values set directly on this config. This will not contain data from

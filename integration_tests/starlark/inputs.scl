@@ -4,6 +4,7 @@
 
 load("//builtins:providers.scl", "GnInputsInfo", "GnSubstitutionsInfo")
 load("//builtins:rules.scl", "shared_library")
+load(":override.scl", "ConfigInfo")
 
 def _custom_shared_library_impl(ctx):
   cflags = ctx.actions.args()
@@ -12,6 +13,10 @@ def _custom_shared_library_impl(ctx):
   ldflags.add("-Wl,-rpath=foo")
   providers = ctx.super()
   providers.extend([
+    ConfigInfo(
+      defines = ctx.attr.defines,
+      cflags = ctx.attr.cflags,
+    ),
     GnInputsInfo(files = {
       "*.o": depset([ctx.file.compile_input]),
       "*.so": depset([ctx.file.link_input]),

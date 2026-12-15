@@ -98,6 +98,9 @@ class Target : public Item {
   // Item overrides.
   Target* AsTarget() override;
   const Target* AsTarget() const override;
+  const ConfigValues* GetOwnConfigValues() const override {
+    return &config_values();
+  }
 
   // NOTE: This calls OnResolvedWithoutChecks followed by
   // RunChecksAfterResolution.

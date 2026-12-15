@@ -1,7 +1,8 @@
 //:actions
 //:config:
-  ConfigInfo()
+  ConfigInfo(defines = ["FOO=BAR"], cflags = [])
 //:custom_shared:
+  ConfigInfo(defines = ["CUSTOM_DEFINE=1"], cflags = [])
   GnInputsInfo(files = {"*.o": depset([File("../first.txt")]), "*.so": depset([File("../second.txt")])})
 //:empty
 //:filegroup
@@ -13,4 +14,6 @@
 //:override_template:
   GnInputsInfo(files = {"*.o": depset([File("../first.txt")])})
 //:pool
+//:sub_config:
+  ConfigInfo(defines = [], cflags = ["--sub"])
 //:first.txt
