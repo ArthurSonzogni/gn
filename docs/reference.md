@@ -2346,9 +2346,9 @@
   This target type allows you to create an object file that is (and can only
   be) loaded and unloaded at runtime.
 
-  A loadable module will be specified on the linker line for targets listing
-  the loadable module in its "deps". If you don't want this (if you don't need
-  to dynamically load the library at runtime), then you should use a
+  A loadable module will not be specified on the linker line for targets
+  listing the loadable module in its "deps". If you don't want this (if you
+  don't need to dynamically load the library at runtime), then you should use a
   "shared_library" target type instead.
 ```
 
