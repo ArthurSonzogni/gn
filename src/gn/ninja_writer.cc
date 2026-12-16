@@ -17,15 +17,18 @@ NinjaWriter::NinjaWriter(const Builder& builder) : builder_(builder) {}
 NinjaWriter::~NinjaWriter() = default;
 
 // static
-bool NinjaWriter::RunAndWriteFiles(const BuildSettings* build_settings,
-                                   const Builder& builder,
-                                   const PerToolchainRules& per_toolchain_rules,
-                                   Err* err) {
+bool NinjaWriter::RunAndWriteFiles(
+    const BuildSettings* build_settings,
+    const Builder& builder,
+    const PerToolchainRules& per_toolchain_rules,
+    const std::vector<TargetRulePair>& toolchain_independent_rules,
+    Err* err) {
   NinjaWriter writer(builder);
 
   if (!writer.WriteToolchains(per_toolchain_rules, err))
     return false;
-  return NinjaBuildWriter::RunAndWriteFile(build_settings, builder, err);
+  return NinjaBuildWriter::RunAndWriteFile(build_settings, builder,
+                                           toolchain_independent_rules, err);
 }
 
 bool NinjaWriter::WriteToolchains(const PerToolchainRules& per_toolchain_rules,

@@ -1283,3 +1283,110 @@ group("default") {
   EXPECT_EQ(0, run_gen(/*legacy_level=*/true, &consumer_ninja));
   EXPECT_TRUE(consumer_ninja.contains("|| phony/gen")) << consumer_ninja;
 }
+
+// Verifies that Starlark config rules are emitted directly into build.ninja
+// sorted by label (as per-config subninja files for actions, or inline for
+// phony-only configs) without writing toolchain.ninja for targetless
+// toolchains, while empty, built-in, and unreferenced configs are omitted.
+TEST(GenCommandTest, ToolchainIndependentConfigRules) {
+  base::ScopedTempDir in_temp_dir;
+  base::FilePath in_path =
+      CreateSourceRoot(&in_temp_dir, kMinimalDotfile, kToolchainBuildConfig);
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("a.txt")), "");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("b.txt")), "");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("config.scl")), R"(
+load("//builtins:rules.scl", _config = "config")
+
+def _action_impl(ctx):
+    out = ctx.actions.declare_file(ctx.label.name + ".out")
+    ctx.actions.run(outputs = [out], executable = "tool", mnemonic = "CONFIG")
+    return [DefaultInfo(files = depset([out]))]
+
+def _phony_impl(ctx):
+    return [DefaultInfo(files = depset(ctx.files.srcs))]
+
+def _empty_impl(ctx):
+    return []
+
+action_config = rule(implementation = _action_impl, parent = _config)
+phony_config = rule(
+    implementation = _phony_impl,
+    parent = _config,
+    attrs = {"srcs": attr.label_list(allow_files = True)},
+)
+empty_config = rule(implementation = _empty_impl, parent = _config)
+)");
+  WriteFile(in_path.Append(FILE_PATH_LITERAL("BUILD.gn")), R"gn(
+load(":config.scl", "action_config", "empty_config", "phony_config")
+
+if (current_toolchain == default_toolchain) {
+  toolchain("toolchain") {
+    tool("stamp") {
+      command = "touch {{output}}"
+    }
+  }
+  toolchain("other") {}
+  toolchain("empty_tc") {}
+  toolchain("builtin_tc") {}
+
+  group("root") {
+    # Listed out of label order to check deterministic sorting in build.ninja.
+    public_configs = [
+      ":phony_only(//:other)",
+      ":emitting",
+      ":emitting(//:other)",
+      ":empty(//:empty_tc)",
+      ":builtin(//:builtin_tc)",
+    ]
+  }
+}
+
+action_config("emitting") {}
+action_config("unused") {}
+phony_config("phony_only") {
+  srcs = [ "a.txt", "b.txt" ]
+}
+empty_config("empty") {}
+config("builtin") {}
+)gn");
+
+  base::FilePath build_path = in_path.Append(FILE_PATH_LITERAL("out"));
+  base::test::ScopedCommandLine global_cmdline;
+  base::CommandLine* cmdline = global_cmdline.GetProcessCommandLine();
+  cmdline->AppendSwitchPath(switches::kRoot, in_path);
+  cmdline->AppendSwitch(switches::kQuiet);
+  MsgLoop msg_loop;
+  ASSERT_EQ(0, commands::RunGen({FilePathToUTF8(build_path)}));
+
+  // Sorted by label (dir, name, toolchain_dir, toolchain_name), so //:other
+  // precedes //:toolchain for :emitting.
+  std::string build_ninja =
+      ReadFile(build_path.Append(FILE_PATH_LITERAL("build.ninja")));
+  EXPECT_TRUE(build_ninja.contains(
+      "\nsubninja toolchain.ninja\n"
+      "\n"
+      "subninja other/obj/emitting.ninja\n"
+      "subninja obj/emitting.ninja\n"
+      "build phony/other/$:phony_only_0: phony ../a.txt ../b.txt\n"
+      "\n"))
+      << build_ninja;
+  EXPECT_FALSE(ReadFile(build_path.Append(FILE_PATH_LITERAL("toolchain.ninja")))
+                   .contains("emitting"));
+
+  EXPECT_TRUE(
+      ReadFile(build_path.Append(FILE_PATH_LITERAL("other/obj/emitting.ninja")))
+          .contains("build other/obj/emitting/emitting.out:"));
+  EXPECT_TRUE(
+      ReadFile(build_path.Append(FILE_PATH_LITERAL("obj/emitting.ninja")))
+          .contains("build obj/emitting/emitting.out:"));
+
+  for (const char* absent : {
+           "other/obj/phony_only.ninja",
+           "obj/unused.ninja",
+           "other/toolchain.ninja",
+           "empty_tc/toolchain.ninja",
+           "builtin_tc/toolchain.ninja",
+       }) {
+    EXPECT_FALSE(base::PathExists(build_path.AppendASCII(absent))) << absent;
+  }
+}

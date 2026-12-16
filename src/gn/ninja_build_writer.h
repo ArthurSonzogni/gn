@@ -6,8 +6,10 @@
 #define TOOLS_GN_NINJA_BUILD_WRITER_H_
 
 #include <map>
+#include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "gn/path_output.h"
@@ -15,6 +17,7 @@
 class Builder;
 class BuildSettings;
 class Err;
+class Item;
 class Settings;
 class StringOutputBuffer;
 class Target;
@@ -44,9 +47,12 @@ class NinjaBuildWriter {
   // constructor. The class itself doesn't depend on the Builder at all which
   // makes testing much easier (tests integrating various functions along with
   // the Builder get very complicated).
-  static bool RunAndWriteFile(const BuildSettings* settings,
-                              const Builder& builder,
-                              Err* err);
+  static bool RunAndWriteFile(
+      const BuildSettings* settings,
+      const Builder& builder,
+      const std::vector<std::pair<const Item*, std::string>>&
+          toolchain_independent_rules,
+      Err* err);
 
   // Extracts from an existing build.ninja file's contents the commands
   // necessary to run GN and regenerate build.ninja.
@@ -58,7 +64,9 @@ class NinjaBuildWriter {
   // On error, returns an empty string.
   static std::string ExtractRegenerationCommands(std::istream& build_ninja_in);
 
-  bool Run(Err* err);
+  bool Run(Err* err,
+           const std::vector<std::pair<const Item*, std::string>>&
+               toolchain_independent_rules = {});
 
  private:
   // WriteNinjaRules writes the rules that ninja uses to regenerate its own

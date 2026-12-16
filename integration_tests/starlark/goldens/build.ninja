@@ -29,6 +29,8 @@ build phony/$:multi_output_copy_0: phony gen/first.txt gen/second.txt
 
 subninja toolchain.ninja
 
+subninja obj/config.ninja
+
 build actions: phony obj/actions/actions.c
 build another_multi_output_copy: phony phony/another_multi_output_copy
 build custom_shared: phony ./libcustom_shared.so

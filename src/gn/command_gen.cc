@@ -21,6 +21,7 @@
 #include "gn/compile_commands_writer.h"
 #include "gn/eclipse_writer.h"
 #include "gn/err.h"
+#include "gn/ffi/bridge.h"
 #include "gn/filesystem_utils.h"
 #include "gn/json_project_writer.h"
 #include "gn/label_pattern.h"
@@ -94,6 +95,7 @@ struct TargetWriteInfo {
 
   std::mutex lock;
   NinjaWriter::PerToolchainRules rules;
+  std::vector<NinjaWriter::TargetRulePair> toolchain_independent_rules;
 
   NinjaOutputsMap ninja_outputs_map;
 
@@ -111,25 +113,32 @@ struct TargetWriteInfo {
 };
 
 // Called on worker thread to write the ninja file.
-void BackgroundDoWrite(TargetWriteInfo* write_info, const Target* target) {
+void BackgroundDoWrite(TargetWriteInfo* write_info, const Item* item) {
+  const Target* target = item->AsTarget();
   ResolvedTargetData* resolved = write_info->resolved.get();
   std::vector<OutputFile> target_ninja_outputs;
   std::vector<OutputFile>* ninja_outputs =
       write_info->want_ninja_outputs ? &target_ninja_outputs : nullptr;
 
   std::string rule =
-      NinjaTargetWriter::RunAndWriteFile(target, resolved, ninja_outputs);
+      NinjaTargetWriter::RunAndWriteFile(item, resolved, ninja_outputs);
 
   {
     std::lock_guard<std::mutex> lock(write_info->lock);
-    // Even if rule is empty, add it to the map to ensure a corresponding
-    // .toolchain file will be generated, otherwise Ninja will complain
-    // when the build.ninja file tries to load a non-existent .toolchain
-    // file.
-    write_info->rules[target->toolchain()].emplace_back(target,
-                                                        std::move(rule));
+    // Even if rule is empty, add targets to the map to ensure a corresponding
+    // .toolchain file will be generated, otherwise Ninja will complain when
+    // build.ninja tries to load a non-existent .toolchain file. Non-targets
+    // only emit global Starlark actions/phonies, so emit them in build.ninja.
+    if (target) {
+      write_info->rules[target->toolchain()].emplace_back(target,
+                                                          std::move(rule));
+    } else if (!rule.empty()) {
+      write_info->toolchain_independent_rules.emplace_back(item,
+                                                           std::move(rule));
+    }
 
-    if (write_info->want_ninja_outputs) {
+    // Ninja outputs are not generated for non-target items.
+    if (write_info->want_ninja_outputs && target) {
       write_info->ninja_outputs_map.emplace(target,
                                             std::move(target_ninja_outputs));
     }
@@ -141,18 +150,17 @@ void ItemResolvedAndGeneratedCallback(TargetWriteInfo* write_info,
                                       const BuilderRecord* record) {
   const Item* item = record->item();
   const Target* target = item->AsTarget();
-  if (target) {
+  if (target && (target->collect_validations_metadata() ||
+                 !target->walk_deps().empty())) {
     // Do not write these targets yet because some of the targets visited by
     // their metadata walks might not be resolved, which would cause runtime
     // crashes. See the comment in builder_record.h.
-    if (target->collect_validations_metadata() ||
-        !target->walk_deps().empty()) {
-      write_info->delayed_generated_file_targets.push_back(target);
-      return;
-    }
-    g_scheduler->ScheduleWork(
-        [write_info, target]() { BackgroundDoWrite(write_info, target); });
+    write_info->delayed_generated_file_targets.push_back(target);
+    return;
   }
+  if (target || !item->rust_target().is_builtin())
+    g_scheduler->ScheduleWork(
+        [write_info, item]() { BackgroundDoWrite(write_info, item); });
 }
 
 bool HasDirectPrivateDep(const Target* target, const Target* dep) {
@@ -955,18 +963,22 @@ int RunGen(const std::vector<std::string>& args) {
 
   // Sort the targets in each toolchain according to their label. This makes
   // the ninja files have deterministic content.
+  auto compare_by_label = [](const NinjaWriter::TargetRulePair& a,
+                             const NinjaWriter::TargetRulePair& b) {
+    return a.first->label() < b.first->label();
+  };
   for (auto& cur_toolchain : write_info.rules) {
     std::sort(cur_toolchain.second.begin(), cur_toolchain.second.end(),
-              [](const NinjaWriter::TargetRulePair& a,
-                 const NinjaWriter::TargetRulePair& b) {
-                return a.first->label() < b.first->label();
-              });
+              compare_by_label);
   }
+  std::sort(write_info.toolchain_independent_rules.begin(),
+            write_info.toolchain_independent_rules.end(), compare_by_label);
 
   Err err;
   // Write the root ninja files.
-  if (!NinjaWriter::RunAndWriteFiles(&setup->build_settings(), setup->builder(),
-                                     write_info.rules, &err)) {
+  if (!NinjaWriter::RunAndWriteFiles(
+          &setup->build_settings(), setup->builder(), write_info.rules,
+          write_info.toolchain_independent_rules, &err)) {
     err.PrintToStdout();
     return 1;
   }

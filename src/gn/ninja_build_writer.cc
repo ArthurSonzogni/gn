@@ -233,18 +233,31 @@ NinjaBuildWriter::NinjaBuildWriter(
 
 NinjaBuildWriter::~NinjaBuildWriter() = default;
 
-bool NinjaBuildWriter::Run(Err* err) {
+bool NinjaBuildWriter::Run(
+    Err* err,
+    const std::vector<std::pair<const Item*, std::string>>&
+        toolchain_independent_rules) {
   WriteNinjaRules();
   WriteAllPools();
   build_settings_->starlark_session().write_all_rules(out_);
   WriteBuiltinPhonies();
-  return WriteSubninjas(err) && WritePhonyAndAllRules(err);
+  if (!WriteSubninjas(err))
+    return false;
+  if (!toolchain_independent_rules.empty()) {
+    for (const auto& pair : toolchain_independent_rules)
+      out_ << pair.second;
+    out_ << '\n';
+  }
+  return WritePhonyAndAllRules(err);
 }
 
 // static
-bool NinjaBuildWriter::RunAndWriteFile(const BuildSettings* build_settings,
-                                       const Builder& builder,
-                                       Err* err) {
+bool NinjaBuildWriter::RunAndWriteFile(
+    const BuildSettings* build_settings,
+    const Builder& builder,
+    const std::vector<std::pair<const Item*, std::string>>&
+        toolchain_independent_rules,
+    Err* err) {
   ScopedTrace trace(TraceItem::TRACE_FILE_WRITE_NINJA, "build.ninja");
 
   std::vector<const Target*> all_targets = builder.GetAllResolvedTargets();
@@ -280,7 +293,7 @@ bool NinjaBuildWriter::RunAndWriteFile(const BuildSettings* build_settings,
   NinjaBuildWriter gen(build_settings, used_toolchains, all_targets,
                        default_toolchain, default_toolchain_targets, file,
                        depfile);
-  if (!gen.Run(err))
+  if (!gen.Run(err, toolchain_independent_rules))
     return false;
 
   // Unconditionally write the build.ninja. Ninja's build-out-of-date

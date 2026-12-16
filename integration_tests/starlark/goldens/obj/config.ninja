@@ -1,0 +1,3 @@
+build phony/$:config_0: phony obj/config/config.out obj/config/config.out2
+build obj/config/config.out obj/config/config.out2: action_CONFIG
+  command = tool
