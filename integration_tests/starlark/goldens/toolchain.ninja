@@ -34,7 +34,7 @@ build gen/another/third.txt: copy ../third.txt
 
 build phony/another_multi_output_copy: phony gen/another/second.txt gen/another/third.txt
 subninja obj/custom_shared.ninja
-build phony/$:dependencies_0: phony obj/dependencies/dependencies.txt obj/actions/actions.c libcustom_shared.so ../first.txt phony/$:filegroups_0 phony/$:multiple_0 libnon_starlark.so override_nontemplate obj/liboverride_template.a ../first.txt
+build phony/$:dependencies_0: phony obj/dependencies/dependencies.txt obj/actions/actions.c phony/$:config_0 libcustom_shared.so ../first.txt phony/$:filegroups_0 phony/$:multiple_0 libnon_starlark.so override_nontemplate obj/liboverride_template.a ../first.txt
 build phony/$:filegroups_0: phony ../first.txt phony/$:multiple_0
 build gen/first.txt: copy ../first.txt
 build gen/second.txt: copy ../second.txt

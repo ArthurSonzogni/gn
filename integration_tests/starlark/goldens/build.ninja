@@ -14,6 +14,11 @@ rule action_ACTION
   restat = 1
   description = ACTION $out
 
+rule action_CONFIG
+  command = $command
+  restat = 1
+  description = CONFIG $out
+
 rule action_TOOL
   command = $command
   restat = 1

@@ -8,6 +8,7 @@
 #include <string>
 
 class BuildSettings;
+class Item;
 class OutputFile;
 class Settings;
 class SourceFile;
@@ -15,7 +16,7 @@ class Target;
 
 // Example: "base/base.ninja". The string version will not be escaped, and
 // will always have slashes for path separators.
-SourceFile GetNinjaFileForTarget(const Target* target);
+SourceFile GetNinjaFileForTarget(const Item* item);
 
 // Returns the name of the root .ninja file for the given toolchain.
 SourceFile GetNinjaFileForToolchain(const Settings* settings);

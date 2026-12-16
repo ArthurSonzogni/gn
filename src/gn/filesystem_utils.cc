@@ -967,8 +967,8 @@ bool WriteFile(const base::FilePath& file_path,
   return write_success;
 }
 
-BuildDirContext::BuildDirContext(const Target* target)
-    : BuildDirContext(target->settings()) {}
+BuildDirContext::BuildDirContext(const Item* item)
+    : BuildDirContext(item->settings()) {}
 
 BuildDirContext::BuildDirContext(const Settings* settings)
     : BuildDirContext(settings->build_settings(),
@@ -1054,8 +1054,8 @@ std::string GetBuildDir(const BuildDirContext& context,
   return result_path;
 }
 
-SourceDir GetSourceDir(const Target& target, BuildDirType type) {
-  return GetSourceDir(BuildDirContext(&target), target.label().dir(), type);
+SourceDir GetSourceDir(const Item& item, BuildDirType type) {
+  return GetSourceDir(BuildDirContext(&item), item.label().dir(), type);
 }
 
 std::string GetBuildDir(const Target& target, BuildDirType type) {

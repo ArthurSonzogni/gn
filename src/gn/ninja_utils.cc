@@ -6,13 +6,14 @@
 
 #include "gn/build_settings.h"
 #include "gn/filesystem_utils.h"
+#include "gn/item.h"
 #include "gn/output_file.h"
 #include "gn/settings.h"
 #include "gn/target.h"
 
-SourceFile GetNinjaFileForTarget(const Target* target) {
-  return SourceFile(GetSourceDir(*target, BuildDirType::OBJ).value() +
-                    target->label().name() + ".ninja");
+SourceFile GetNinjaFileForTarget(const Item* item) {
+  return SourceFile(GetSourceDir(*item, BuildDirType::OBJ).value() +
+                    item->label().name() + ".ninja");
 }
 
 SourceFile GetNinjaFileForToolchain(const Settings* settings) {

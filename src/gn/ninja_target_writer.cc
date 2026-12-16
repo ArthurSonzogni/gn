@@ -99,17 +99,17 @@ void NinjaTargetWriter::WriteOutputs(std::vector<OutputFile>&& outputs) const {
 
 // static
 std::string NinjaTargetWriter::RunAndWriteFile(
-    const Target* target,
+    const Item* item,
     ResolvedTargetData* resolved,
     std::vector<OutputFile>* ninja_outputs) {
-  const Settings* settings = target->settings();
+  const Settings* settings = item->settings();
 
   ScopedTrace trace(TraceItem::TRACE_FILE_WRITE_NINJA,
-                    target->label().GetUserVisibleName(false));
+                    item->label().GetUserVisibleName(false));
   trace.SetToolchain(settings->toolchain_label());
 
   if (g_scheduler && g_scheduler->verbose_logging())
-    g_scheduler->Log("Computing", target->label().GetUserVisibleName(true));
+    g_scheduler->Log("Computing", item->label().GetUserVisibleName(true));
 
   // It's ridiculously faster to write to a string and then write that to
   // disk in one operation than to use an fstream here.
@@ -134,10 +134,10 @@ std::string NinjaTargetWriter::RunAndWriteFile(
 
   // We write all the starlark stuff first because non-starlark can depend on
   // starlark substitutions, but starlark cannot depend on non-starlark.
-  if (!target->rust_target().is_builtin()) {
+  if (!item->rust_target().is_builtin()) {
     // We write the phonies separately because phonies aren't scope-dependent,
     // so don't affect whether we need to give them their own ninja file.
-    const FfiTarget& rust = target->rust_target();
+    const FfiTarget& rust = item->rust_target();
     rust.write_phonies(storage);
     Err err;
     auto size = storage.size();
@@ -148,71 +148,73 @@ std::string NinjaTargetWriter::RunAndWriteFile(
     needs_file_write = storage.size() != size;
   }
 
-  if (target->output_type() == Target::BUNDLE_DATA) {
-    NinjaBundleDataTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    writer.Run();
-  } else if (target->output_type() == Target::CREATE_BUNDLE) {
-    NinjaCreateBundleTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    writer.Run();
-  } else if (target->output_type() == Target::COPY_FILES) {
-    NinjaCopyTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    writer.Run();
-  } else if (target->output_type() == Target::ACTION ||
-             target->output_type() == Target::ACTION_FOREACH) {
-    NinjaActionTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    writer.Run();
-  } else if (target->output_type() == Target::GROUP) {
-    NinjaGroupTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    writer.Run();
-  } else if (target->output_type() == Target::GENERATED_FILE) {
-    NinjaGeneratedFileTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    writer.Run();
-  } else if (target->IsBinary()) {
-    needs_file_write = true;
-    NinjaBinaryTargetWriter writer(target, storage);
-    writer.SetResolvedTargetData(resolved);
-    writer.SetNinjaOutputs(ninja_outputs);
-    if (target->module_type().test(Target::MODULEMAP_IS_GENERATED)) {
-      const SourceFile* modulemap = target->modulemap_file();
-      CHECK(modulemap);
+  if (const Target* target = item->AsTarget()) {
+    if (target->output_type() == Target::BUNDLE_DATA) {
+      NinjaBundleDataTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      writer.Run();
+    } else if (target->output_type() == Target::CREATE_BUNDLE) {
+      NinjaCreateBundleTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      writer.Run();
+    } else if (target->output_type() == Target::COPY_FILES) {
+      NinjaCopyTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      writer.Run();
+    } else if (target->output_type() == Target::ACTION ||
+               target->output_type() == Target::ACTION_FOREACH) {
+      NinjaActionTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      writer.Run();
+    } else if (target->output_type() == Target::GROUP) {
+      NinjaGroupTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      writer.Run();
+    } else if (target->output_type() == Target::GENERATED_FILE) {
+      NinjaGeneratedFileTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      writer.Run();
+    } else if (target->IsBinary()) {
+      needs_file_write = true;
+      NinjaBinaryTargetWriter writer(target, storage);
+      writer.SetResolvedTargetData(resolved);
+      writer.SetNinjaOutputs(ninja_outputs);
+      if (target->module_type().test(Target::MODULEMAP_IS_GENERATED)) {
+        const SourceFile* modulemap = target->modulemap_file();
+        CHECK(modulemap);
 
-      // Write public module map
-      StringOutputBuffer public_storage;
-      writer.WritePublicModuleMap(public_storage, modulemap->GetDir());
-      base::FilePath public_path =
-          settings->build_settings()->GetFullPath(*modulemap);
-      public_storage.WriteToFileIfChanged(public_path, nullptr);
+        // Write public module map
+        StringOutputBuffer public_storage;
+        writer.WritePublicModuleMap(public_storage, modulemap->GetDir());
+        base::FilePath public_path =
+            settings->build_settings()->GetFullPath(*modulemap);
+        public_storage.WriteToFileIfChanged(public_path, nullptr);
 
-      // Write private module map adjacent to the public one
-      StringOutputBuffer private_storage;
-      writer.WritePrivateModuleMap(private_storage, modulemap->GetDir());
-      base::FilePath private_path = settings->build_settings()->GetFullPath(
-          *target->private_modulemap_file());
-      private_storage.WriteToFileIfChanged(private_path, nullptr);
+        // Write private module map adjacent to the public one
+        StringOutputBuffer private_storage;
+        writer.WritePrivateModuleMap(private_storage, modulemap->GetDir());
+        base::FilePath private_path = settings->build_settings()->GetFullPath(
+            *target->private_modulemap_file());
+        private_storage.WriteToFileIfChanged(private_path, nullptr);
+      }
+      writer.Run();
+    } else if (target->output_type() != Target::NOOP) {
+      CHECK(0) << "Output type of target not handled.";
     }
-    writer.Run();
-  } else if (target->output_type() != Target::NOOP) {
-    CHECK(0) << "Output type of target not handled.";
-  }
 
-  WritePublicInputsStampOrPhony(target, resolved, storage);
-  WriteHardDepsStampOrPhony(target, resolved, storage);
+    WritePublicInputsStampOrPhony(target, resolved, storage);
+    WriteHardDepsStampOrPhony(target, resolved, storage);
+  }
 
   if (needs_file_write) {
     // Write the ninja file.
-    SourceFile ninja_file = GetNinjaFileForTarget(target);
+    SourceFile ninja_file = GetNinjaFileForTarget(item);
     base::FilePath full_ninja_file =
         settings->build_settings()->GetFullPath(ninja_file);
     storage.WriteToFileIfChanged(full_ninja_file, nullptr);
@@ -222,9 +224,9 @@ std::string NinjaTargetWriter::RunAndWriteFile(
 
     // Return the subninja command to load the rules file.
     std::string result = "subninja ";
-    result.append(EscapeString(
-        OutputFile(target->settings()->build_settings(), ninja_file).value(),
-        options, nullptr));
+    result.append(
+        EscapeString(OutputFile(settings->build_settings(), ninja_file).value(),
+                     options, nullptr));
     result.push_back('\n');
     return result;
   }

@@ -13,13 +13,13 @@
 class Builder;
 class BuildSettings;
 class Err;
-class Target;
+class Item;
 class Toolchain;
 
 class NinjaWriter {
  public:
-  // Combines a target and the computed build rule for it.
-  using TargetRulePair = std::pair<const Target*, std::string>;
+  // Combines an item and the computed build rule for it.
+  using TargetRulePair = std::pair<const Item*, std::string>;
 
   // Associates the build rules with each toolchain.
   using PerToolchainRules =

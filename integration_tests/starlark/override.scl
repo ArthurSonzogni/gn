@@ -42,9 +42,17 @@ executable = rule(
 )
 
 def _config_impl(ctx):
-    providers = ctx.super()
-    providers.append(ConfigInfo())
-    return providers
+    out = ctx.actions.declare_file(ctx.label.name + ".out")
+    out2 = ctx.actions.declare_file(ctx.label.name + ".out2")
+    ctx.actions.run(
+        outputs = [out, out2],
+        executable = "tool",
+        mnemonic = "CONFIG",
+    )
+    return [
+        ConfigInfo(),
+        DefaultInfo(files = depset([out, out2]))
+    ]
 
 config = rule(
     implementation = _config_impl,
